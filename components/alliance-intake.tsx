@@ -1,0 +1,206 @@
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { InkButton } from '@/components/ui/elias-author-hero'
+import { getPathQuestion, getSessionForProfile, pathDraftStorageKey, pathQuestions, restorePathDraft } from '@/content/blueprint'
+import { intakeConsentVersion, intakeEndpoint, postgresIntakeConsentVersion } from '@/lib/alliance-intake'
+import type { IntakeKind, IntakeMode, IntakeReceipt } from '@/lib/alliance-intake'
+import { downloadTextFile } from '@/lib/utils'
+
+const statusLabels = { pending: 'Menunggu peninjauan', in_review: 'Sedang ditinjau', closed: 'Ditutup' }
+
+function readSessionAnswers() {
+  if (new URLSearchParams(window.location.search).get('from') !== 'find-your-path') return []
+
+  try {
+    const draft = restorePathDraft(window.sessionStorage.getItem(pathDraftStorageKey))
+    return draft.step === pathQuestions.length ? draft.answers : []
+  } catch {
+    return []
+  }
+}
+
+export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind; officialUrl?: string }) {
+  const session = kind === 'session'
+  const title = session ? 'Draf permintaan sesi' : 'Draf pendaftaran anggota'
+  const [answers] = useState(() => session ? readSessionAnswers() : [])
+  const [segment, setSegment] = useState(answers[0] ?? '')
+  const [level, setLevel] = useState(answers[1] ?? '')
+  const [format, setFormat] = useState(answers[2] ?? '')
+  const [need, setNeed] = useState(answers[3] ?? '')
+  const [status, setStatus] = useState('')
+  const [intakeMode, setIntakeMode] = useState<IntakeMode | null>(null)
+  const [consent, setConsent] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [receipt, setReceipt] = useState<IntakeReceipt | null>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const submitting = useRef(false)
+  const attempt = useRef<{ fields: string; requestId: string } | null>(null)
+  const sessionTitle = session && segment && level ? getSessionForProfile(segment, level).title : null
+  const formatQuestion = getPathQuestion(2, segment)
+  const postgresPreview = intakeMode === 'postgres'
+  const consentVersion = postgresPreview ? postgresIntakeConsentVersion : intakeConsentVersion
+
+  useEffect(() => {
+    if (import.meta.env.MODE !== 'intake') return
+    const controller = new AbortController()
+    fetch(intakeEndpoint, { signal: controller.signal, cache: 'no-store' })
+      .then(async response => response.ok ? (await response.json()).mode : null)
+      .then(mode => {
+        if (!controller.signal.aborted && (mode === 'local' || mode === 'postgres')) setIntakeMode(mode)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+
+  function saveDraft(element: HTMLFormElement) {
+    const details = [...new FormData(element)]
+      .map(([label, value]) => label + ': ' + String(value).trim())
+    if (sessionTitle) details.unshift('Jenis sesi: ' + sessionTitle)
+    downloadTextFile(
+      session ? 'draf-permintaan-sesi-distrik-berisik.txt' : 'draf-pendaftaran-distrik-berisik.txt',
+      [title + ' Distrik Berisik', '', ...details].join('\n')
+    )
+    setStatus(intakeMode ? 'Unduhan draf dimulai.' : 'Unduhan draf dimulai. Data belum dikirim.')
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!intakeMode) {
+      saveDraft(event.currentTarget)
+      return
+    }
+    if (!consent || submitting.current) return
+
+    const fields = Object.fromEntries(new FormData(event.currentTarget))
+    const serialized = JSON.stringify(fields)
+    if (attempt.current?.fields !== serialized) {
+      attempt.current = { fields: serialized, requestId: crypto.randomUUID() }
+    }
+
+    submitting.current = true
+    setPending(true)
+    setStatus('Mencatat kiriman…')
+    try {
+      const response = await fetch(intakeEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind, fields, consentVersion, requestId: attempt.current.requestId }),
+        signal: AbortSignal.timeout(12_000)
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        setStatus(typeof result.error === 'string' ? result.error : 'Kiriman belum dapat dikonfirmasi. Coba lagi.')
+        return
+      }
+      if (typeof result.reference !== 'string' || !Object.hasOwn(statusLabels, result.status)) {
+        throw new Error('Invalid receipt')
+      }
+      setReceipt(result)
+    } catch {
+      setStatus('Kiriman belum dapat dikonfirmasi. Coba lagi dengan isian yang sama.')
+    } finally {
+      submitting.current = false
+      setPending(false)
+    }
+  }
+
+  if (receipt) {
+    return (
+      <div className='db-card' role='status'>
+        <h3>{session ? 'Permintaan sesi tercatat' : 'Aplikasi Alliance tercatat'}</h3>
+        <p>{statusLabels[receipt.status]} · <strong>Referensi {receipt.reference}</strong></p>
+        <p>{postgresPreview ? 'Kiriman contoh disimpan di database yang terhubung untuk peninjauan.'
+          : 'Kiriman disimpan pada komputer yang menjalankan preview ini untuk peninjauan lokal.'}</p>
+      </div>
+    )
+  }
+
+  return (
+    <form ref={form} className='db-form' onSubmit={submit} aria-label={intakeMode ? (session ? 'Permintaan sesi' : 'Aplikasi Alliance') : title}>
+      {officialUrl && <div><InkButton href={officialUrl} label='Buka formulir resmi' icon='up-right' /></div>}
+      <p>{intakeMode ? 'Mode penerimaan lokal. Gunakan data contoh untuk mencoba pengiriman.' : officialUrl
+        ? 'Anda juga dapat menyiapkan dan mengunduh draf di perangkat Anda.'
+        : 'Siapkan dan unduh draf di perangkat Anda. Kanal pengiriman resmi menunggu konfirmasi.'}</p>
+      {answers.length > 0 && <p>Segmen, level, format, dan kebutuhan diambil dari Find Your Path. Anda dapat mengubahnya di bawah.</p>}
+      <fieldset className='db-intake-fields' disabled={pending}>
+        <label className='db-field'>Nama
+          <input name='Nama' autoComplete='name' required maxLength={120} />
+        </label>
+        <label className='db-field'>Email
+          <input name='Email' type='email' autoComplete='email' required maxLength={254} />
+        </label>
+        {!session && (
+          <label className='db-field'>Kota
+            <input name='Kota' autoComplete='address-level2' required maxLength={100} />
+          </label>
+        )}
+        <div className='db-field'>
+          <label htmlFor='intake-segment'>Segmen</label>
+          <select id='intake-segment' name='Segmen' value={segment} onChange={event => {
+            setSegment(event.target.value)
+            setFormat('')
+            setNeed('')
+          }} required>
+            <option value=''>Pilih segmen</option>
+            {getPathQuestion(0)?.options.map(option => <option key={option}>{option}</option>)}
+          </select>
+        </div>
+        <div className='db-field'>
+          <label htmlFor='intake-level'>Tahap perkembangan</label>
+          <select id='intake-level' name='Level' value={level} onChange={event => setLevel(event.target.value)} required>
+            <option value=''>Pilih tahap</option>
+            {getPathQuestion(1)?.options.map(option => <option key={option}>{option}</option>)}
+          </select>
+        </div>
+        {session ? (
+          <>
+            <div className='db-field'>
+              <label htmlFor='intake-format'>{segment === 'Media' ? 'Jenis media' : 'Format karya'} (opsional)</label>
+              <select id='intake-format' name='Format' value={format} onChange={event => setFormat(event.target.value)} disabled={!segment}>
+                <option value=''>Pilih jika sudah tahu</option>
+                {formatQuestion?.options.map(option => <option key={option}>{option}</option>)}
+              </select>
+            </div>
+            <div className='db-field'>
+              <label htmlFor='intake-need'>Kebutuhan utama</label>
+              <select id='intake-need' name='Kebutuhan' value={need} onChange={event => setNeed(event.target.value)} disabled={!segment} required>
+                <option value=''>Pilih kebutuhan</option>
+                {getPathQuestion(3, segment)?.options.map(option => <option key={option}>{option}</option>)}
+              </select>
+            </div>
+            {sessionTitle && <p>Jenis sesi yang sesuai <strong>{sessionTitle}</strong></p>}
+            <label className='db-field'>Catatan tambahan (opsional)
+              <textarea name='Catatan tambahan' rows={4} maxLength={1000} />
+            </label>
+          </>
+        ) : (
+          <>
+            <label className='db-field'>Tautan karya atau profil institusi (opsional)
+              <input name='Tautan karya' type='url' maxLength={500} />
+            </label>
+            <label className='db-field'>Kebutuhan
+              <textarea name='Kebutuhan' rows={3} required maxLength={1000} />
+            </label>
+            <label className='db-field'>Motivasi bergabung
+              <textarea name='Motivasi' rows={4} required maxLength={2000} />
+            </label>
+          </>
+        )}
+      </fieldset>
+      {intakeMode ? (
+        <>
+          <label className='db-quiz-option'>
+            <input type='checkbox' checked={consent} disabled={pending} onChange={event => setConsent(event.target.checked)} />
+            <span>{postgresPreview ? 'Saya setuju data contoh yang saya isi disimpan di database yang terhubung untuk peninjauan.'
+              : 'Saya setuju data yang saya isi disimpan pada komputer ini untuk peninjauan lokal.'}</span>
+          </label>
+          <div className='db-actions'>
+            <InkButton label={pending ? 'Mengirim…' : session ? 'Kirim permintaan sesi' : 'Kirim aplikasi'} type='submit' disabled={pending || !consent} />
+            <InkButton label='Unduh draf' disabled={pending} onClick={() => { if (form.current?.reportValidity()) saveDraft(form.current) }} />
+          </div>
+        </>
+      ) : <div><InkButton label='Unduh draf' type='submit' /></div>}
+      <p role='status'>{status}</p>
+    </form>
+  )
+}
