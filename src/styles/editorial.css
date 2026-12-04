@@ -1,56 +1,7 @@
-.db-site :is(.db-editorial, .db-editorial-shell) {
-  --db-ink: #171717;
-  --db-paper: #f5f3ec;
-  --db-signal: #f4e842;
-  --db-line: #171717;
-  --color-ea-page: var(--db-paper);
-  --color-ea-ink: var(--db-ink);
-  --color-ea-muted: #5b5850;
-  --color-ea-accent: var(--db-ink);
-  --color-ea-paper: var(--db-paper);
-  background: var(--db-paper);
-  color: var(--db-ink);
-  font-family: var(--font-ea-sans);
-}
-
-.db-editorial:is(.db-container),
-.db-editorial .db-container {
-  max-width: 1280px;
-}
-
-.db-site .db-editorial-shell .ea-nav {
-  border-bottom: 1px solid var(--db-ink);
-}
-
-.db-site .db-editorial-shell .ea-nav-logo {
-  color: var(--db-ink);
-}
-
-.db-editorial-shell .db-nav-menu summary {
-  background: var(--db-signal);
-}
-
-.db-editorial :is(.db-section h2, .db-callout h2, .db-card h2) {
-  font-family: var(--font-ea-display);
-  font-weight: 900;
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
-}
-
 .db-editorial .db-section h2 {
   max-width: 24ch;
-  font-size: clamp(1.65rem, 4.8vw, 3.65rem);
+  font-size: clamp(1.625rem, 4.5vw, 3.5rem);
   text-wrap: balance;
-}
-
-.db-editorial :is(.db-card h3, .db-copy-card h3) {
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.db-editorial :is(.db-card, .db-callout, .db-quiz-option, .db-field input, .db-field select, .db-field textarea, .db-filter-options button),
-.db-editorial-shell .db-nav-menu :is(summary, ul) {
-  border-radius: 0;
 }
 
 .db-editorial .db-copy-grid {
@@ -60,8 +11,12 @@
 }
 
 .db-editorial .db-copy-card {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
   min-width: 0;
-  padding: clamp(16px, 3vw, 28px);
+  padding: clamp(16px, 3vw, 32px);
   border: 0;
   background: var(--db-paper);
 }
@@ -71,12 +26,7 @@
 }
 
 .db-editorial .db-actions + .db-section {
-  margin-top: clamp(28px, 5vw, 64px);
-}
-
-.db-editorial .db-callout {
-  background: var(--db-signal);
-  border: 1px solid var(--db-ink);
+  margin-top: clamp(24px, 5vw, 64px);
 }
 
 .db-site :is(.db-editorial, .db-editorial-shell .ea-nav) .ea-cta {
@@ -84,11 +34,13 @@
   min-height: 44px;
   height: auto;
   padding-block: 4px;
-  border-color: var(--db-ink);
+  padding-inline: 16px 8px;
+  border: 1px solid var(--db-ink);
   border-radius: 0;
   background: var(--db-signal);
   color: var(--db-ink);
   white-space: normal;
+  transition: none;
 }
 
 .db-site :is(.db-editorial, .db-editorial-shell .ea-nav) .ea-cta::before {
@@ -103,19 +55,24 @@
 }
 
 .db-site :is(.db-editorial, .db-editorial-shell .ea-nav) .ea-cta:not(:disabled):is(:hover, :focus-visible),
-.db-site .db-editorial .db-callout .ea-cta {
+.db-site .db-callout .ea-cta {
   background: var(--db-ink);
   color: var(--db-signal);
 }
 
-.db-site .db-editorial .db-callout .ea-cta:not(:disabled):is(:hover, :focus-visible) {
+.db-site .db-callout .ea-cta:not(:disabled):is(:hover, :focus-visible) {
   background: var(--db-paper);
   color: var(--db-ink);
 }
 
-.db-site .db-editorial :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--db-ink);
-  outline-offset: 3px;
+.db-editorial-tools .ea-cta:not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--db-signal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-site :is(.db-editorial, .db-editorial-shell .ea-nav) :is(.ea-cta-mark, .ea-cta-arrow, .ea-roll span) {
+    transition: none;
+  }
 }
 
 .db-overview.db-editorial {
@@ -124,12 +81,17 @@
 
 .db-editorial .db-editorial-story {
   display: grid;
+  grid-template-columns: repeat(var(--db-columns), minmax(0, 1fr));
   align-items: center;
-  gap: clamp(24px, 5vw, 64px);
+  gap: var(--db-gap);
+}
+
+.db-editorial-story > * {
+  grid-column: 1 / -1;
 }
 
 .db-editorial-story .ea-cta {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 .db-editorial .db-editorial-tools,
@@ -144,7 +106,7 @@
   align-items: baseline;
   justify-content: space-between;
   column-gap: 24px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .db-editorial-tools-heading .db-text-link {
@@ -152,8 +114,8 @@
 }
 
 .db-editorial .db-editorial-tools .db-copy-grid {
-  border-color: #7d7b71;
-  background: #7d7b71;
+  border-color: var(--db-paper);
+  background: var(--db-paper);
 }
 
 .db-editorial .db-editorial-tools .db-copy-card {
@@ -165,8 +127,7 @@
   color: var(--db-signal);
 }
 
-.db-site .db-editorial .db-editorial-tools a:focus-visible,
-.db-site .db-footer.db-editorial a:focus-visible {
+.db-site :is(.db-editorial-tools, .db-footer) :is(a, button):focus-visible {
   outline-color: var(--db-signal);
 }
 
@@ -201,14 +162,14 @@
 
 .db-editorial .db-photo-media[data-photo-state='placeholder'] {
   padding: 16px;
-  background: repeating-linear-gradient(-45deg, #e9e6db 0 11px, var(--db-paper) 11px 12px);
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--db-paper) 92%, var(--db-ink)) 0 11px, var(--db-paper) 11px 12px);
 }
 
 .db-editorial .db-photo-media span {
   padding: 8px 12px;
   border: 1px solid var(--db-ink);
   background: var(--db-paper);
-  font: 0.8rem/1.45 var(--font-ea-mono);
+  font: 0.875rem/1.45 var(--db-ui);
   text-align: center;
 }
 
@@ -234,24 +195,20 @@
   font-weight: 600;
 }
 
-.db-footer.db-editorial .db-footer-values {
-  font-family: var(--font-ea-mono);
-}
-
 @media (min-width: 768px) {
-  .db-editorial .db-editorial-story {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  .db-editorial-story > * {
+    grid-column: span 4;
   }
 }
 
 @media (min-width: 1024px) {
-  .db-overview.db-editorial .db-copy-grid,
-  .db-editorial .db-editorial-tool-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .db-editorial-story > * {
+    grid-column: span 6;
   }
 }
-.db-editorial .db-cms-byline { margin-top: 14px; color: var(--color-ea-muted); }
-.db-editorial .db-cms-body { display: grid; gap: 14px; margin-block: 24px; }
+
+.db-editorial .db-cms-byline { margin-top: 16px; color: var(--color-ea-muted); }
+.db-editorial .db-cms-body { display: grid; gap: 16px; margin-block: 24px; }
 .db-editorial .db-cms-body blockquote { border-inline-start: 3px solid var(--db-ink); padding-inline-start: 16px; }
 .db-editorial .db-cms-photo { margin-block: 12px; }
 .db-editorial .db-cms-filters { margin-bottom: 16px; }

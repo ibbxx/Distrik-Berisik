@@ -60,22 +60,6 @@
   white-space: nowrap;
 }
 
-.admin-login { display: grid; place-items: center; padding: 20px; }
-.admin-login-card {
-  display: grid;
-  gap: 14px;
-  width: min(100%, 425px);
-  padding: clamp(20px, 5vw, 36px);
-  border: 1px solid var(--admin-line);
-  border-radius: var(--admin-radius);
-  background: var(--admin-white);
-  box-shadow: 0 14px 44px rgb(30 26 15 / 6%);
-}
-.admin-login-card .admin-wordmark { justify-self: start; margin-bottom: 12px; }
-.admin-login-card h1 { font-size: clamp(1.55rem, 5vw, 2rem); }
-.admin-login-card form { margin-top: 8px; }
-.admin-login-actions { display: grid; gap: 8px; }
-.admin-login-message { padding: 10px 12px; border-radius: 8px; background: var(--admin-paper); }
 .admin-preview-state { padding: 32px; }
 
 .admin-sidebar {

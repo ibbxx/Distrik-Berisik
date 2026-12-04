@@ -29,7 +29,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
   const [level, setLevel] = useState(answers[1] ?? '')
   const [format, setFormat] = useState(answers[2] ?? '')
   const [need, setNeed] = useState(answers[3] ?? '')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<{ message: string; state: 'loading' | 'error' | 'success' }>()
   const [intakeMode, setIntakeMode] = useState<IntakeMode | null>(null)
   const [consent, setConsent] = useState(false)
   const [pending, setPending] = useState(false)
@@ -62,7 +62,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
       session ? 'draf-permintaan-sesi-distrik-berisik.txt' : 'draf-pendaftaran-distrik-berisik.txt',
       [title + ' Distrik Berisik', '', ...details].join('\n')
     )
-    setStatus(copy(intakeMode ? 'Unduhan draf dimulai.' : 'Unduhan draf dimulai. Data belum dikirim.'))
+    setStatus({ message: copy(intakeMode ? 'Unduhan draf dimulai.' : 'Unduhan draf dimulai. Data belum dikirim.'), state: 'success' })
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -81,7 +81,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
 
     submitting.current = true
     setPending(true)
-    setStatus(copy('Mencatat kiriman…'))
+    setStatus({ message: copy('Mencatat kiriman…'), state: 'loading' })
     try {
       const response = await fetch(intakeEndpoint, {
         method: 'POST',
@@ -91,7 +91,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
       })
       const result = await response.json()
       if (!response.ok) {
-        setStatus(typeof result.error === 'string' ? result.error : copy('Kiriman belum dapat dikonfirmasi. Coba lagi.'))
+        setStatus({ message: typeof result.error === 'string' ? result.error : copy('Kiriman belum dapat dikonfirmasi. Coba lagi.'), state: 'error' })
         return
       }
       if (typeof result.reference !== 'string' || !Object.hasOwn(statusLabels, result.status)) {
@@ -99,7 +99,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
       }
       setReceipt(result)
     } catch {
-      setStatus(copy('Kiriman belum dapat dikonfirmasi. Coba lagi dengan isian yang sama.'))
+      setStatus({ message: copy('Kiriman belum dapat dikonfirmasi. Coba lagi dengan isian yang sama.'), state: 'error' })
     } finally {
       submitting.current = false
       setPending(false)
@@ -108,7 +108,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
 
   if (receipt) {
     return (
-      <div className='db-card' role='status'>
+      <div className='db-card db-status' role='status' data-state='success'>
         <h3>{session ? copy("Permintaan sesi tercatat") : copy("Aplikasi Alliance tercatat")}</h3>
         <p>{copy(statusLabels[receipt.status])} · <strong>{copy("Referensi ")}{receipt.reference}</strong></p>
         <p>{postgresPreview ? copy("Kiriman contoh disimpan di database yang terhubung untuk peninjauan.")
@@ -195,7 +195,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
           </div>
         </>
       ) : <div><InkButton label={copy("Unduh draf")} type='submit' /></div>}
-      <p role='status'>{status}</p>
+      <p className='db-status' role='status' data-state={status?.state}>{status?.message}</p>
     </form>
   )
 }

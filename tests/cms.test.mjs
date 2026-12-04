@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import test from 'node:test'
+import sharp from 'sharp'
 import { cmsPublicPaths, newEntry, resolveCmsRoute, seedCms } from '../src/content/cms.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
+import { supabaseCmsServices } from '../server/cms-http.ts'
 import { validatePublication } from '../server/cms-store.ts'
 
 test('seed CMS mempertahankan rute lama, alias, dan profil placeholder', () => {
@@ -51,4 +53,31 @@ test('artikel terbit memiliki rute langsung dan arsip menghilangkan rutenya', ()
   assert.equal(resolveCmsRoute(draft, '/insights/catatan-qa').title, 'Catatan QA')
   article.archived = true
   assert.equal(resolveCmsRoute(draft, '/insights/catatan-qa'), undefined)
+})
+
+test('unggahan foto menyimpan tiga versi WebP dengan ukuran maksimum 400 KB', async context => {
+  const width = 1600
+  const height = 1800
+  const pixels = createHash('shake256', { outputLength: width * height * 3 }).update('dense photo').digest()
+  const input = await sharp(pixels, { raw: { width, height, channels: 3 } }).jpeg({ quality: 96 }).toBuffer()
+  const uploads = new Map()
+  context.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(request.method, 'POST')
+    uploads.set(new URL(url).pathname.split('/').at(-1), request.body)
+    return Response.json({ Key: 'test' })
+  })
+
+  const services = supabaseCmsServices('https://example.test', 'test-publishable', 'test-secret')
+  const asset = await services.upload(input, 'foto-uji.jpg')
+  assert.deepEqual([...uploads.keys()].sort(), ['1600.webp', '480.webp', '960.webp'])
+  for (const [name, bytes] of uploads) {
+    assert(bytes.byteLength <= 400_000, name + ' melebihi batas')
+    const metadata = await sharp(bytes).metadata()
+    assert.equal(metadata.format, 'webp')
+    assert(metadata.width <= Number.parseInt(name, 10))
+    if (name === '1600.webp') {
+      assert(metadata.width < width, 'Foto detail perlu diperkecil setelah kualitas diturunkan')
+      assert.deepEqual([asset.width, asset.height], [metadata.width, metadata.height])
+    }
+  }
 })

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createClient } from '@supabase/supabase-js'
-import sharp from 'sharp'
+import sharp, { type Sharp } from 'sharp'
 import { z } from 'zod'
-import { cmsMedia } from '../src/content/cms.ts'
+import { cmsMedia, photoVariantLimitKb } from '../src/content/cms.ts'
 import { CmsError } from './cms-store.ts'
 import type { openCmsStore } from './cms-store.ts'
 
@@ -51,6 +51,28 @@ export type CmsServices = {
   download: (id: string, width: number) => Promise<Blob | null>
 }
 
+async function encodePhotoVariant(source: Sharp, width: number) {
+  let height = 2000
+  let quality = 82
+
+  while (true) {
+    const variant = await source.clone()
+      .resize({ width, height, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality }).toBuffer({ resolveWithObject: true })
+    if (variant.data.byteLength <= photoVariantLimitKb * 1000) return variant
+
+    if (quality === 82) {
+      quality = 62
+      continue
+    }
+
+    const { width: actualWidth, height: actualHeight } = variant.info
+    if (actualWidth === 1 && actualHeight === 1) throw new Error('Photo exceeds size limit')
+    width = Math.max(1, Math.floor(actualWidth * 0.8))
+    height = Math.max(1, Math.floor(actualHeight * 0.8))
+  }
+}
+
 export function supabaseCmsServices(url: string, publishableKey: string, secretKey: string): CmsServices {
   const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
   const auth = createClient(url, publishableKey, options).auth
@@ -69,7 +91,7 @@ export function supabaseCmsServices(url: string, publishableKey: string, secretK
     },
     async upload(input, name) {
       let asset: Omit<Awaited<ReturnType<CmsServices['upload']>>, 'id'>
-      let variants: Buffer[]
+      let variants: Awaited<ReturnType<typeof encodePhotoVariant>>[]
       try {
         const source = sharp(input, { limitInputPixels: 24_000_000, failOn: 'error' })
         const metadata = await source.metadata()
@@ -77,17 +99,15 @@ export function supabaseCmsServices(url: string, publishableKey: string, secretK
           throw new Error('Unsupported format')
         }
         const rotated = source.rotate()
-        variants = await Promise.all(sizes.map(width => rotated.clone()
-          .resize({ width, height: 2000, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()))
-        const sized = await sharp(variants.at(-1)).metadata()
-        if (!sized.width || !sized.height) throw new Error('Missing size')
-        asset = { name, width: sized.width, height: sized.height }
+        variants = await Promise.all(sizes.map(width => encodePhotoVariant(rotated, width)))
+        const { width, height } = variants[variants.length - 1].info
+        asset = { name, width, height }
       } catch {
         throw new CmsError(422, 'Gunakan foto JPEG, PNG, atau WebP yang valid hingga 24 megapiksel.')
       }
       const id = randomUUID()
       const results = await Promise.allSettled(sizes.map(async (width, index) => {
-        const response = await bucket.upload(id + '/' + width + '.webp', variants[index], { contentType: 'image/webp', upsert: false })
+        const response = await bucket.upload(id + '/' + width + '.webp', variants[index].data, { contentType: 'image/webp', upsert: false })
         if (response.error) throw response.error
       }))
       if (results.some(result => result.status === 'rejected')) {

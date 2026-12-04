@@ -12,6 +12,7 @@ export const collections = {
 
 export type Collection = keyof typeof collections
 export const collectionKeys = Object.keys(collections) as Collection[]
+export const photoVariantLimitKb = 400
 export const mediaSlots = { 'hero-portrait': { ratio: '≈ 1:1', placeholder: 'Foto utama Elias' }, ...photoSlots }
 
 export function mediaUrl(assetId: string, width: 480 | 960 | 1600 = 960) {

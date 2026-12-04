@@ -16,7 +16,7 @@
 }
 
 @media (max-width: 639px) {
-    .distrik-berisik .ea-nav-logo {
+    .distrik-berisik .ea-hero .ea-nav-logo {
         font-size: clamp(22px, 7vw, 28px);
     }
 }

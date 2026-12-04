@@ -11,7 +11,7 @@ const programPreviews: Partial<Record<string, Omit<EliasBook, 'label' | 'title' 
     coverLines: ['CJDP', 'Talent'],
     topics: ['Pelatihan'],
     art: 'sunrise',
-    colors: { cover: '#f8dccb', type: '#171412', spine: '#ff9f80' },
+    colors: { cover: 'var(--db-paper)', type: 'var(--db-ink)', spine: 'var(--db-signal)' },
     chapterTitle: 'CJDP',
     text: 'Strengthen Your Craft. Rancangan 30 hari program dan 90 hari tindak lanjut.'
   },
@@ -19,7 +19,7 @@ const programPreviews: Partial<Record<string, Omit<EliasBook, 'label' | 'title' 
     coverLines: ['M-Score'],
     topics: [],
     art: 'lamp',
-    colors: { cover: '#d3e3d2', type: '#171412', spine: '#8fb59a' },
+    colors: { cover: 'var(--db-paper)', type: 'var(--db-ink)', spine: 'var(--db-signal)' },
     chapterTitle: 'In Development',
     text: 'Definisi, metode, peserta, dan output M-Score menunggu konfirmasi.'
   },
@@ -27,7 +27,7 @@ const programPreviews: Partial<Record<string, Omit<EliasBook, 'label' | 'title' 
     coverLines: ['Media', 'Ex-', 'change'],
     topics: ['Pertukaran'],
     art: 'path',
-    colors: { cover: '#e2daf0', type: '#171412', spine: '#b4a6d8' },
+    colors: { cover: 'var(--db-paper)', type: 'var(--db-ink)', spine: 'var(--db-alert)' },
     chapterTitle: 'Media',
     text: 'Beyond Borders. Beyond Perspectives. Pertukaran pengetahuan dan kolaborasi lintas media.'
   }
@@ -53,7 +53,7 @@ export const NETWORK_BOOKS = roles.map(({ name, coverLines, description }): Elia
   coverLines: [...coverLines],
   topics: ['INCN', 'Profil menyusul'],
   art: 'days',
-  colors: { cover: '#d3e6f1', type: '#171412', spine: '#a3c8de' },
+  colors: { cover: 'var(--db-paper)', type: 'var(--db-ink)', spine: 'var(--db-signal)' },
   chapter: 'Indonesia News Creator Network',
   chapterTitle: 'Direktori',
   text: `${description} Profil resmi menyusul.`

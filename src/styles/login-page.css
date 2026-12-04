@@ -1,0 +1,29 @@
+.login-gradient-mesh {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #bcecf6;
+}
+
+.login-gradient-mesh::before {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  background:
+    radial-gradient(ellipse at 78% 22%, #ffd447 0%, #ffd44700 42%),
+    radial-gradient(ellipse at 24% 72%, #00aaff 8%, #00aaff00 59%),
+    radial-gradient(ellipse at 88% 86%, #00aaff 0%, #00aaff00 50%),
+    linear-gradient(135deg, #def8ff, #bcecf6 46%, #f8ebb0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-gradient-mesh::before {
+    animation: login-mesh-drift 5s ease-in-out 1 both;
+  }
+}
+
+@keyframes login-mesh-drift {
+  from { transform: translate(-3%, 3%) rotate(-4deg) scale(1.04); }
+  to { transform: none; }
+}

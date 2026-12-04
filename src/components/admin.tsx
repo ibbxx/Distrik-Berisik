@@ -4,7 +4,8 @@ import { createClient } from '@supabase/supabase-js'
 import type { Session } from '@supabase/supabase-js'
 import { ArrowLeft, ArrowRight, Camera, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, FileText, ImagePlus, LayoutDashboard, Layers, LogOut, Save, Settings } from 'lucide-react'
 import Site from '../site'
-import { cmsPublicPaths, collectionKeys, collections, emptySeo, entryBases, resolveCmsRoute, routedCollections } from '@/content/cms'
+import LoginPage from '@/components/ui/login-page'
+import { cmsPublicPaths, collectionKeys, collections, emptySeo, entryBases, photoVariantLimitKb, resolveCmsRoute, routedCollections } from '@/content/cms'
 import type { CmsEntry, CmsSnapshot, Collection, MediaAsset } from '@/content/cms'
 import { cmsCatalog } from '@/content/cms-catalog'
 import { Check, EntryEditor, Field, ListEditor, MediaSlots, Select, SeoFields, createRecord } from './admin-fields'
@@ -51,31 +52,22 @@ async function requestAdmin<T>(token: string, path: string, options: RequestInit
 }
 
 function Login({ enabled }: { enabled: boolean | null }) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [code, setCode] = useState('')
-  const [method, setMethod] = useState<'password' | 'email'>('password')
-  const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !enabled || busy) return
+    const fields = new FormData(event.currentTarget)
+    const email = String(fields.get('email') ?? '').trim()
+    const password = String(fields.get('password') ?? '')
     setBusy(true)
     setMessage('')
     try {
-      if (method === 'password') {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-        if (error) setMessage(error.status === 429 ? 'Tunggu sebentar sebelum mencoba masuk lagi.' : 'Email atau kata sandi tidak cocok.')
-      } else if (sent) {
-        const { error } = await supabase.auth.verifyOtp({ type: 'email', email: email.trim(), token: code.trim() })
-        if (error) setMessage('Kode tidak valid atau kedaluwarsa. Periksa email atau minta kode kembali.')
-      } else {
-        const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } })
-        setMessage(error?.status === 429 ? 'Tunggu sebentar sebelum meminta kode kembali.' : 'Jika akun tersedia, kode akan dikirim ke email tersebut.')
-        if (error?.status !== 429) setSent(true)
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) setMessage(error.status === 429
+        ? 'Tunggu sebentar sebelum mencoba masuk lagi.'
+        : 'Email atau kata sandi tidak cocok.')
     } catch {
       setMessage('Layanan masuk sedang tidak tersedia. Coba kembali.')
     } finally {
@@ -83,32 +75,7 @@ function Login({ enabled }: { enabled: boolean | null }) {
     }
   }
 
-  return <main className='admin-login admin-theme'>
-    <div className='admin-login-card'>
-      <a href='/' className='admin-wordmark'><span className='admin-brand-mark' aria-hidden>DB</span>Distrik Berisik</a>
-      <h1>Masuk panel admin</h1>
-      <p className='admin-muted'>Gunakan akun yang diberi akses untuk mengelola situs.</p>
-      {enabled === false || !supabase ? (
-        <p>Hubungkan Supabase CMS di server untuk mengaktifkan panel.</p>
-      ) : enabled === null ? <p role='status'>Memeriksa koneksi panel…</p> : (
-        <form onSubmit={submit} className='admin-form-grid'>
-          <label className='admin-field'>Email admin<input type='email' required autoComplete='email' value={email} readOnly={sent} onChange={event => setEmail(event.target.value)} /></label>
-          {method === 'password' && <label className='admin-field'>Kata sandi<input type='password' required autoComplete='current-password' value={password} onChange={event => setPassword(event.target.value)} /></label>}
-          {sent && <label className='admin-field'>Kode dari email<input required inputMode='numeric' autoComplete='one-time-code' value={code} maxLength={10} onChange={event => setCode(event.target.value)} /></label>}
-          <div className='admin-login-actions'>
-            <button type='submit' className='admin-primary' disabled={busy}>{method === 'password' || sent ? 'Masuk' : 'Kirim kode masuk'}</button>
-            {sent && <button type='button' disabled={busy} onClick={() => { setSent(false); setCode(''); setMessage('') }}>Gunakan email lain atau minta kode baru</button>}
-            {!sent && <button type='button' disabled={busy} onClick={() => {
-              setMethod(method === 'password' ? 'email' : 'password')
-              setPassword('')
-              setMessage('')
-            }}>{method === 'password' ? 'Masuk dengan kode email' : 'Masuk dengan kata sandi'}</button>}
-          </div>
-          {!!message && <p className='admin-login-message' role='status'>{message}</p>}
-        </form>
-      )}
-    </div>
-  </main>
+  return <LoginPage enabled={supabase ? enabled : false} busy={busy} message={message} onSubmit={submit} />
 }
 
 function DraftPreview({ api }: { api: AdminApi }) {
@@ -506,7 +473,11 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
           </div>
           {mediaView === 'library' ? <section className='admin-card'>
             <div className='admin-section-heading'>
-              <div><h2>Pustaka foto</h2><p className='admin-muted'>{library.assets.length} foto · JPEG, PNG, WebP · Maks. {uploadLimitMb} MB</p></div>
+              <div>
+                <h2>Pustaka foto</h2>
+                <p className='admin-muted'>{library.assets.length} foto · JPEG, PNG, WebP · Unggahan maks. {uploadLimitMb} MB</p>
+                <p className='admin-muted'>Foto otomatis dikompres menjadi WebP, maks. {photoVariantLimitKb} KB per versi untuk situs.</p>
+              </div>
               <label className='admin-upload admin-primary'>
                 <ImagePlus size={18} aria-hidden />Unggah foto
                 <input type='file' className='admin-visually-hidden' aria-label='Unggah foto' accept='image/jpeg,image/png,image/webp' onChange={event => {

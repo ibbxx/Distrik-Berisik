@@ -85,7 +85,7 @@ export function EditorialCollection({ collection, title, filters = false }: {
             </article>
           ))}
         </div>
-      ) : <p role='status'>{copy('Belum ada artikel yang cocok.')}</p>}
+      ) : <p className='db-status' role='status' data-state='empty'>{copy('Belum ada artikel yang cocok.')}</p>}
       {total > 1 && <div className='db-actions db-cms-pagination'>
         <button type='button' disabled={page === 1} onClick={() => setPage(page - 1)}>{copy('Sebelumnya')}</button>
         <span role='status'>{page} / {total}</span>

@@ -8,7 +8,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { ArrowUpRightIcon, FileTextIcon, MessageSquareIcon, SearchIcon } from 'lucide-react'
 import Elias, { InkButton } from '@/components/ui/elias-author-hero'
 import GlassFolder from '@/components/ui/glass-folder-cards'
-import type { ArtPreset } from '@/components/ui/glass-folder-cards'
+import type { ArtRecipe } from '@/components/ui/glass-folder-cards'
 import FindYourPath from '@/components/find-your-path'
 import CreatorDna from '@/components/creator-dna'
 import QualityCheck from '@/components/quality-check'
@@ -30,6 +30,9 @@ import {
   supportTitle, toolsOverview, toolsTitle
 } from './content/blueprint'
 import './assets/elias/fonts.css'
+import '@fontsource/archivo-black/latin-400.css'
+import '@fontsource-variable/space-grotesk'
+import '@fontsource-variable/inter'
 import './styles/site.css'
 import './styles/editorial.css'
 
@@ -38,7 +41,11 @@ type Crumb = { label: string; href: string }
 type Creator = ReturnType<typeof useCreators>[number]
 
 const roleIcons = { Investigator: SearchIcon, Explainer: FileTextIcon, Commentator: MessageSquareIcon }
-const folderArt: Record<Role, ArtPreset> = { Investigator: 'aurora', Explainer: 'glacier', Commentator: 'ember' }
+const folderArt: Record<Role, ArtRecipe> = {
+  Investigator: { style: 'streak', colors: ['#171717', '#f4e842', '#f5f3ec'] },
+  Explainer: { style: 'streak', colors: ['#f5f3ec', '#f4e842', '#f5f3ec'] },
+  Commentator: { style: 'marble', colors: ['#171717', '#e63b32', '#f5f3ec'] }
+}
 const searchText = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('id')
 const pathForSegment = (title: string) => findPath.path + '?segment=' + title.toLowerCase()
 
@@ -615,7 +622,7 @@ function NetworkPage() {
             ))}
           </div>
         </div>
-        <p className='db-status' role='status'>{shown.length ? shown.length + copy(' profil ditampilkan.') : copy("Belum ada profil yang cocok.")}</p>
+        <p className='db-status' role='status' data-state={shown.length ? undefined : 'empty'}>{shown.length ? shown.length + copy(' profil ditampilkan.') : copy("Belum ada profil yang cocok.")}</p>
         {shown.length > 0 && (
           <div className='db-grid'>
             {shown.map(creator => <CreatorFolder key={creator.slug} creator={creator} />)}
