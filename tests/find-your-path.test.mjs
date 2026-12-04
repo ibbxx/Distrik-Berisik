@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   emptyPathDraft, getPathQuestion, getPathResult, pathRecommendations, restorePathDraft, roadmaps, updatePathAnswer
-} from '../content/blueprint.ts'
+} from '../src/content/blueprint.ts'
 
 test('kebutuhan mengalahkan level dan format dalam rekomendasi', () => {
   const cases = [

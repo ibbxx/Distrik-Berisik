@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import postgres from 'postgres'
-import type { IntakeReceipt, IntakeStatus, IntakeSubmission } from '../lib/alliance-intake.ts'
+import type { IntakeReceipt, IntakeStatus, IntakeSubmission } from '../src/lib/alliance-intake.ts'
 
 type ReviewRow = IntakeReceipt & {
   kind: IntakeSubmission['kind']

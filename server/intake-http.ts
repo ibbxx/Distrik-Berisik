@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { intakeConsentVersion, intakeEndpoint, postgresIntakeConsentVersion, validateIntake } from '../lib/alliance-intake.ts'
-import type { IntakeMode, IntakeReceipt, IntakeSubmission } from '../lib/alliance-intake.ts'
+import { intakeConsentVersion, intakeEndpoint, postgresIntakeConsentVersion, validateIntake } from '../src/lib/alliance-intake.ts'
+import type { IntakeMode, IntakeReceipt, IntakeSubmission } from '../src/lib/alliance-intake.ts'
 
 type SubmissionResult = (IntakeReceipt & { created: boolean }) | null
 type IntakeWriter = { submit(submission: IntakeSubmission): SubmissionResult | Promise<SubmissionResult> }

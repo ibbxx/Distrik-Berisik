@@ -1,10 +1,10 @@
 import { fileURLToPath, URL } from 'node:url'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, extname, join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
-import { documentTitle, missingPage, pageMetadata } from './content/site'
+import { documentTitle, missingPage, pageMetadata } from './src/content/site'
 
 const escapeHtml = (value: string) => value
   .replaceAll('&', '&amp;')
@@ -35,6 +35,51 @@ const staticPages: Plugin = {
   }
 }
 
+const localCms: Plugin = {
+  name: 'distrik-berisik-local-cms',
+  apply: 'serve',
+  async configureServer(server) {
+    const { createCmsRuntime, createCmsRequestHandler } = await import('./server/cms-server.ts')
+    const env = loadEnv(server.config.mode, server.config.envDir, [
+      'CMS_DATABASE_URL', 'SUPABASE_CMS_SECRET_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'
+    ])
+    let runtime: ReturnType<typeof createCmsRuntime> = {}
+    try {
+      runtime = createCmsRuntime(env)
+    } catch {
+      server.config.logger.warn('CMS lokal belum aktif. Periksa koneksi Postgres dan konfigurasi Supabase di .env.')
+    }
+    const protocol = server.config.server.https ? 'https://' : 'http://'
+    const handle = await createCmsRequestHandler({
+      ...runtime,
+      origin: request => new URL(protocol + request.headers.host).origin,
+      development: {
+        template: () => readFile(join(server.config.root, 'index.html'), 'utf8'),
+        transformHtml: (pathname, html) => server.transformIndexHtml(pathname, html)
+      }
+    })
+    server.httpServer?.once('close', () => { void runtime.store?.close() })
+    server.middlewares.use((req, res, next) => {
+      const path = req.url?.split('?')[0] ?? ''
+      const api = path.startsWith('/api/admin/')
+      const pageRequest = req.method === 'GET' || req.method === 'HEAD'
+      const page = pageRequest && (path === '/admin' || path.startsWith('/admin/') || path === '/sitemap.xml' ||
+        (req.headers.accept?.includes('text/html') && path.startsWith('/') && !path.startsWith('//') &&
+          !path.startsWith('/@') && !path.startsWith('/__') && !path.startsWith('/api/') && !extname(path)))
+      if (!api && !path.startsWith('/media/') && !page) return next()
+      const host = req.headers.host ?? ''
+      const local = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host) &&
+        ['::1', '127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')
+      if (!local) {
+        if (!api) return next()
+        res.writeHead(403, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+        return res.end(JSON.stringify({ error: 'Buka panel admin dari localhost.' }))
+      }
+      handle(req, res)
+    })
+  }
+}
+
 const localIntake: Plugin = {
   name: 'distrik-berisik-local-intake',
   apply(_config, env) {
@@ -52,8 +97,8 @@ const localIntake: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), staticPages, localIntake],
+  plugins: [react(), tailwindcss(), staticPages, localCms, localIntake],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('.', import.meta.url)) }
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }
   }
 })

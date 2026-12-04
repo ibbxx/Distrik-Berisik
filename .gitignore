@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.vercel/
+server/vercel-assets.mjs
 .env
 .env.*
-!.env.example

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dnaQuestions, emptyDnaDraft, restoreDnaDraft, scoreCreatorDna } from '../content/creator-dna.ts'
+import { dnaQuestions, emptyDnaDraft, restoreDnaDraft, scoreCreatorDna } from '../src/content/creator-dna.ts'
 
 const roles = ['Investigator', 'Explainer', 'Commentator']
 

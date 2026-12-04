@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { estimateInformationDiet } from '../content/blueprint.ts'
+import { estimateInformationDiet } from '../src/content/blueprint.ts'
 
 test('menghitung estimasi dari nilai awal, batas, serta durasi desimal', () => {
   for (const [hours, share, expectedHours] of [

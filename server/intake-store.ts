@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { IntakeStatus, IntakeSubmission } from '../lib/alliance-intake.ts'
+import type { IntakeStatus, IntakeSubmission } from '../src/lib/alliance-intake.ts'
 
 // shortcut: temporary preview storage, use durable storage when a team starts reviewing live submissions.
 export const localIntakePath = join(tmpdir(), 'distrik-berisik-intake', 'submissions.sqlite')

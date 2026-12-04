@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { intakeConsentVersion, postgresIntakeConsentVersion, validateIntake } from '../lib/alliance-intake.ts'
+import { intakeConsentVersion, postgresIntakeConsentVersion, validateIntake } from '../src/lib/alliance-intake.ts'
 import { openIntakeStore } from '../server/intake-store.ts'
 
 const fields = { Nama: ' Contoh QA ', Email: 'qa@example.test', Segmen: 'Creator', Level: 'Growing' }
