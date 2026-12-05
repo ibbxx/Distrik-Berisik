@@ -1,7 +1,7 @@
 import { useCopy } from '@/content/cms-context'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { InkButton } from '@/components/ui/elias-author-hero'
+import { ActionButton } from '@/components/ui/action-button'
 import { dnaQuestions, emptyDnaDraft, restoreDnaDraft, scoreCreatorDna } from '@/content/creator-dna'
 import { roles } from '@/content/site'
 import type { Role } from '@/content/site'
@@ -78,8 +78,8 @@ export default function CreatorDna() {
           ))}
         </fieldset>
         <div className='db-actions'>
-          {draft.step > 0 && <InkButton label={copy("Kembali")} onClick={() => moveTo(draft.step - 1)} />}
-          <InkButton type='submit' label={draft.step === dnaQuestions.length - 1 ? copy("Lihat hasil") : copy("Lanjutkan")} disabled={!selected} />
+          {draft.step > 0 && <ActionButton label={copy("Kembali")} onClick={() => moveTo(draft.step - 1)} />}
+          <ActionButton type='submit' label={draft.step === dnaQuestions.length - 1 ? copy("Lihat hasil") : copy("Lanjutkan")} disabled={!selected} />
           {draft.step > 0 && <button className='db-text-link db-quiz-text-button' type='button' onClick={restart}>{copy("Mulai ulang")}</button>}
         </div>
       </form>
@@ -109,7 +109,7 @@ export default function CreatorDna() {
       </dl>
       <p className='db-muted'>{copy("Persentase dibulatkan untuk tiap peran. ")}{copy(reflection)}</p>
       <div className='db-actions'>
-        <InkButton label={copy("Unduh hasil")} onClick={() => downloadTextFile(
+        <ActionButton label={copy("Unduh hasil")} onClick={() => downloadTextFile(
           'creator-dna-distrik-berisik.txt',
           [copy('Creator DNA · Distrik Berisik'), result, '', ...scores.map(({ role, points, percent }) =>
             copy(role) + ': ' + percent + '% (' + points + '/' + dnaQuestions.length + ')'

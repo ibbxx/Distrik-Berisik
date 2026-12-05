@@ -1,7 +1,7 @@
 import { useCopy } from '@/content/cms-context'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { InkButton } from '@/components/ui/elias-author-hero'
+import { ActionButton } from '@/components/ui/action-button'
 import { getPathQuestion, getSessionForProfile, pathDraftStorageKey, pathQuestions, restorePathDraft } from '@/content/blueprint'
 import { intakeConsentVersion, intakeEndpoint, postgresIntakeConsentVersion } from '@/lib/alliance-intake'
 import type { IntakeKind, IntakeMode, IntakeReceipt } from '@/lib/alliance-intake'
@@ -119,7 +119,7 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
 
   return (
     <form ref={form} className='db-form' onSubmit={submit} aria-label={intakeMode ? (session ? copy("Permintaan sesi") : copy("Aplikasi Alliance")) : title}>
-      {officialUrl && <div><InkButton href={officialUrl} label={copy("Buka formulir resmi")} icon='up-right' /></div>}
+      {officialUrl && <div><ActionButton href={officialUrl} label={copy("Buka formulir resmi")} icon='up-right' /></div>}
       <p>{intakeMode ? copy("Mode penerimaan lokal. Gunakan data contoh untuk mencoba pengiriman.") : officialUrl
         ? copy("Anda juga dapat menyiapkan dan mengunduh draf di perangkat Anda.")
         : copy("Siapkan dan unduh draf di perangkat Anda. Kanal pengiriman resmi menunggu konfirmasi.")}</p>
@@ -190,11 +190,11 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
               : copy("Saya setuju data yang saya isi disimpan pada komputer ini untuk peninjauan lokal.")}</span>
           </label>
           <div className='db-actions'>
-            <InkButton label={pending ? copy("Mengirim…") : session ? copy("Kirim permintaan sesi") : copy("Kirim aplikasi")} type='submit' disabled={pending || !consent} />
-            <InkButton label={copy("Unduh draf")} disabled={pending} onClick={() => { if (form.current?.reportValidity()) saveDraft(form.current) }} />
+            <ActionButton label={pending ? copy("Mengirim…") : session ? copy("Kirim permintaan sesi") : copy("Kirim aplikasi")} type='submit' disabled={pending || !consent} />
+            <ActionButton label={copy("Unduh draf")} disabled={pending} onClick={() => { if (form.current?.reportValidity()) saveDraft(form.current) }} />
           </div>
         </>
-      ) : <div><InkButton label={copy("Unduh draf")} type='submit' /></div>}
+      ) : <div><ActionButton label={copy("Unduh draf")} type='submit' /></div>}
       <p className='db-status' role='status' data-state={status?.state}>{status?.message}</p>
     </form>
   )

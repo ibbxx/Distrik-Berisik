@@ -75,10 +75,11 @@ export function EditorialCollection({ collection, title, filters = false }: {
         </div>
       )}
       {shown.length ? (
-        <div className='db-grid'>
+        <div className='db-public-list db-collection-list'>
           {shown.slice((page - 1) * limit, page * limit).map(item => (
-            <article className='db-card' key={item.id}>
+            <article className='db-collection-entry' key={item.id}>
               {item.image && <ContentPhoto image={item.image} />}
+              {collection === 'articles' && <p className='db-kicker'>{rubrics.find(rubric => rubric.id === item.rubric)?.title}</p>}
               {item.date && <time dateTime={item.date}>{formatDate(item.date)}</time>}
               <h3>{base || item.link ? <a className='db-text-link' href={base ? base + item.slug : item.link}>{item.title}</a> : item.title}</h3>
               {item.description && <p>{item.description}</p>}
@@ -107,7 +108,7 @@ export function EditorialDetail({ item, collection }: { item: CmsEntry; collecti
     <article lang={item.language}>
       <header className='db-page-header'>
         <nav aria-label='Breadcrumb' className='db-breadcrumb'><a href='/'>{copy('Home')}</a><span aria-hidden>/</span>
-          <a href={collection === 'articles' ? '/insights' : '/research'}>{copy(collection === 'articles' ? 'Insights' : 'Research')}</a>
+          <a href={collection === 'articles' ? '/newstrict' : '/research'}>{(collection === 'articles' ? 'Newstrict' : copy('Research'))}</a>
         </nav>
         <p className='db-label'>{rubric?.title ?? copy(collection === 'articles' ? 'Insights' : 'Publikasi riset')}</p>
         <h1>{item.title}</h1>

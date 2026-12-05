@@ -1,69 +1,52 @@
+/* Hallmark · v2.0.0 · redesign: full · built: Distrik Berisik · genre: editorial · theme: brand · shape: Index-First · hero: Settled · nav: masthead · footer: colophon · signature: Newstrict lead story */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R5 V4 · weakest: S; make the Newstrict lead recognisable using the existing index and its own masthead. */
 .db-site {
-  --db-signal: #f4e842;
-  --db-ink: #171717;
-  --db-paper: #f5f3ec;
-  --db-alert: #e63b32;
-  --db-line: var(--db-ink);
+  --db-signal: var(--accent);
+  --db-ink: var(--foreground);
+  --db-paper: var(--background);
+  --db-alert: var(--destructive);
+  --db-line: var(--border);
   --db-gutter: 20px;
   --db-columns: 4;
   --db-gap: 16px;
   --db-heading-size: clamp(2.375rem, 10vw, 3rem);
-  --db-display: 'Archivo Black', system-ui, sans-serif;
-  --db-ui: 'Space Grotesk Variable', system-ui, sans-serif;
-  --db-body: 'Inter Variable', system-ui, sans-serif;
-  --db-muted: #55534c;
+  --db-display: var(--font-heading);
+  --db-ui: var(--font-sans);
+  --db-body: var(--font-sans);
+  --db-muted: var(--muted-foreground);
   --color-ea-page: var(--db-paper);
   --color-ea-ink: var(--db-ink);
   --color-ea-accent: var(--db-ink);
   --color-ea-muted: var(--db-muted);
   --color-ea-paper: var(--db-paper);
-  --font-ea-display: var(--db-display);
-  --font-ea-sans: var(--db-body);
   background: var(--db-paper);
   color: var(--db-ink);
   font: clamp(1rem, 1.2vw, 1.125rem)/1.6 var(--db-body);
   accent-color: var(--db-ink);
 }
 
-.db-site .db-editorial-shell {
-  --color-ea-page: var(--db-paper);
-  --color-ea-ink: var(--db-ink);
-  --color-ea-accent: var(--db-ink);
-  --color-ea-muted: var(--db-muted);
-  --color-ea-paper: var(--db-paper);
-  --font-ea-display: var(--db-display);
-  --font-ea-sans: var(--db-body);
-  --ea-gutter: var(--db-gutter);
-  --ea-w: min(100cqw - 2 * var(--ea-gutter), 1280px);
-}
-
-.db-site :is(nav, button, input, select, textarea, summary, label, .ea-cta, .db-label, .db-kicker, .db-status, .db-footer-values):not(:where(.distrik-berisik .ea-hero *)) {
+.db-site :is(nav, button, input, select, textarea, summary, label, .db-action-button, .db-label, .db-kicker, .db-status) {
   font-family: var(--db-ui);
 }
 
-.db-site :is(h1, h2, h3, .db-footer-brand):not(:where(.distrik-berisik .ea-hero *)) {
+.db-site :is(h1, h2, h3) {
   font-family: var(--db-display);
   font-weight: 400;
 }
 
-.db-site :is(a, button, input, textarea, select, summary, [tabindex]):not(:where(.distrik-berisik .ea-hero *)):focus-visible {
-  outline: 2px solid var(--db-ink);
+.db-site :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
 
-.db-site .db-interior {
-  display: block;
-  min-height: 0;
-}
-
 .db-container {
-  width: min(100% - 2 * var(--db-gutter), 1280px);
+  width: min(100% - 2 * var(--db-gutter), var(--site-width));
   margin-inline: auto;
 }
 
 .db-main,
 .db-overview {
-  padding-block: clamp(32px, 6vw, 64px);
+  padding-block: clamp(24px, 4vw, 52px);
 }
 
 .db-overview {
@@ -71,240 +54,69 @@
 }
 
 .db-page-header {
-  max-width: 960px;
-  margin-bottom: clamp(32px, 6vw, 64px);
-}
-
-.distrik-berisik .ea-nav {
-  position: relative;
-  z-index: 5;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'brand menu' 'shortcut shortcut';
-  height: auto;
-  padding-block: 12px 6px;
-}
-
-.distrik-berisik .ea-nav-logo {
-  grid-area: brand;
-  justify-self: start;
-  font-size: clamp(21px, 6vw, 28px);
-}
-
-.distrik-berisik :is(.ea-nav-left, .ea-nav-right, .ea-nav-cta) {
-  display: none;
-}
-
-.db-nav-shortcut,
-.db-nav-menu summary,
-.db-nav-menu a,
-.distrik-berisik .db-book-pause {
-  width: fit-content;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--color-ea-ink);
-  font-weight: 600;
-}
-
-.db-nav-shortcut {
-  grid-area: shortcut;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.db-nav-menu {
-  grid-area: menu;
-  justify-self: end;
-}
-
-.db-nav-menu summary {
-  padding-inline: 14px;
-  border: 1px solid var(--db-line);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.db-nav-menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.db-nav-menu summary::after {
-  content: '+';
-}
-
-.db-nav-menu[open] summary::after {
-  content: '−';
-}
-
-.db-nav-menu ul {
-  position: absolute;
-  top: 100%;
-  inset-inline: 0;
-  max-height: 65svh;
-  overflow-y: auto;
-  padding: 8px 14px;
-  border: 1px solid var(--db-line);
-  border-radius: 10px;
-  background: var(--color-ea-paper);
-}
-
-.db-nav-menu a {
-  width: 100%;
-}
-
-.db-nav-menu a[aria-current] {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.distrik-berisik .ea-nav-link[aria-current] {
-  color: var(--color-ea-ink);
-}
-
-.distrik-berisik .ea-nav-link[aria-current]::before {
-  background-color: var(--color-ea-accent);
-}
-
-.distrik-berisik .ea-hero :is(.ea-nav-logo, .db-nav-shortcut, .db-nav-menu a, summary, .db-book-pause):focus-visible {
-  outline: 2px solid var(--color-ea-ink);
-  outline-offset: 2px;
-}
-
-.distrik-berisik .ea-canvas {
-  grid-template-areas: 'intro' 'figure' 'pad' 'book' 'socials';
-}
-
-.distrik-berisik .ea-intro-headline {
-  font-size: clamp(2rem, 7vw, 3.5rem);
-  font-weight: 700;
-}
-
-.distrik-berisik .ea-intro-description {
-  max-width: 45ch;
-}
-
-.db-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.db-hero-actions .ea-cta {
-  min-height: 44px;
-}
-
-.distrik-berisik .ea-socials,
-.distrik-berisik .ea-book-caption {
-  flex-wrap: wrap;
-}
-
-.distrik-berisik .db-book-pause {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-size: 0.83rem;
-  cursor: pointer;
-}
-
-.db-site .distrik-berisik .ea-hero {
-  --color-ea-page: var(--db-paper);
-  --color-ea-ink: var(--db-ink);
-  --color-ea-accent: var(--db-ink);
-  --color-ea-muted: var(--db-muted);
-  --color-ea-paper: color-mix(in srgb, var(--db-paper) 94%, var(--db-ink));
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.distrik-berisik .ea-hero .ea-name-first:not(.ea-ink-first) {
-  color: var(--db-alert);
-}
-
-.distrik-berisik .ea-hero :is(.ea-intro-rule, .ea-cta-mark, .db-nav-menu summary, .ea-socials [aria-current]) {
-  background-color: var(--db-signal);
-  color: var(--db-ink);
-}
-
-.distrik-berisik .ea-hero :is(.ea-cta, .ea-book-arrow) {
-  border-color: color-mix(in srgb, var(--db-ink) 52%, transparent);
-}
-
-.distrik-berisik .ea-hero .ea-splash-name text:first-of-type {
-  fill: var(--db-signal);
-}
-
-.distrik-berisik .ea-hero .ea-wax-seal {
-  background: radial-gradient(circle at 35% 30%, var(--db-alert), var(--db-alert) 55%, var(--db-ink));
-  color: var(--db-paper);
-}
-
-.db-editorial-shell .ea-nav {
-  padding-block-end: 8px;
-  border-bottom: 2px solid var(--db-ink);
-}
-
-.db-editorial-shell .ea-nav-logo {
-  font-size: clamp(1.125rem, 5.5vw, 1.75rem);
-}
-
-.db-editorial-shell .db-nav-menu summary {
-  padding-inline: 12px;
-  border-radius: 0;
-  background: var(--db-signal);
-}
-
-.db-editorial-shell .db-nav-menu ul {
-  padding-inline: 16px;
-  border-radius: 0;
-}
-
-.db-editorial-shell .ea-nav-link[aria-current]::before {
-  box-shadow: 0 0 0 2px var(--db-signal);
-}
-
-.db-page-header :is(h1, h2),
-.db-footer-brand {
-  letter-spacing: -0.045em;
-  line-height: 0.98;
-  text-transform: uppercase;
+  display: grid;
+  gap: .65rem;
+  margin-bottom: clamp(24px, 4vw, 52px);
+  padding: clamp(1.25rem, 4vw, 2.4rem);
+  background: var(--paper-inset);
+  border-top: 3px solid var(--primary);
 }
 
 .db-page-header :is(h1, h2) {
   font-size: var(--db-heading-size);
-  overflow-wrap: anywhere;
-  word-spacing: 0.035em;
+  line-height: 1.06;
+  letter-spacing: -.04em;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
 .db-label,
 .db-kicker {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-}
-
-.db-label {
-  display: table;
-  margin-bottom: 16px;
-  padding: 4px 8px;
-  background: var(--db-signal);
+  color: var(--muted-foreground);
+  font-size: .875rem;
+  font-weight: 550;
 }
 
 .db-lead,
 .db-prose {
-  max-width: 66ch;
+  max-width: var(--measure);
 }
 
 .db-lead {
-  margin-top: 24px;
-  font-size: inherit;
+  color: var(--muted-foreground);
   line-height: 1.55;
 }
 
+@media (min-width: 900px) {
+  .db-page-header:has(> .db-page-title) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, .6fr);
+    align-items: end;
+    gap: .75rem 2.5rem;
+  }
+  .db-page-header > .db-breadcrumb { grid-column: 1 / -1; }
+  .db-page-header > .db-lead { padding-bottom: .25rem; }
+}
+
+.db-page-title { min-width: 0; }
+.db-page-title > .db-label { margin-bottom: .45rem; }
+
 .db-section {
-  padding-block: clamp(24px, 5vw, 64px);
+  padding-block: clamp(24px, 3.5vw, 44px);
   border-top: 1px solid var(--db-line);
+}
+
+.db-section-body { min-width: 0; }
+.db-section-body > p + :is(.db-actions, .db-prose, .db-grid) { margin-top: 1rem; }
+.db-section-body > .db-photo-slot { margin-block: 0 1rem; }
+
+@media (min-width: 1060px) {
+  .db-section-rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3.35fr);
+    gap: 2rem;
+  }
+  .db-editorial .db-section-rail > h2 { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2.25rem); }
 }
 
 .db-section h2,
@@ -319,7 +131,7 @@
   margin-block: 16px 0;
 }
 
-.db-section > .ea-cta {
+.db-section > .db-action-button {
   margin-top: 16px;
 }
 
@@ -348,7 +160,7 @@
 .db-text-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .db-grid {
@@ -371,9 +183,9 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: clamp(16px, 3vw, 32px);
+  padding: 1rem 0;
   background: var(--color-ea-paper);
-  border: 1px solid var(--db-line);
+  border-top: 1px solid var(--rule-strong);
 }
 
 .db-card h3,
@@ -393,7 +205,7 @@
   line-height: 1.6;
 }
 
-.db-card .ea-cta {
+.db-card .db-action-button {
   margin-top: auto;
 }
 
@@ -408,7 +220,7 @@
 }
 
 .db-bullets {
-  padding-left: 22px;
+  padding-left: 24px;
   list-style: disc;
 }
 
@@ -435,6 +247,9 @@
 
 .db-quiz {
   gap: 16px;
+  background: var(--paper-inset);
+  padding: clamp(1rem, 3vw, 2rem);
+  border-top: 3px solid var(--primary);
 }
 
 .db-quiz + .db-section {
@@ -530,7 +345,7 @@
   font-size: clamp(1.65rem, 4vw, 2.2rem);
 }
 
-.db-quiz .ea-cta,
+.db-quiz .db-action-button,
 .db-quiz-text-button,
 .db-quiz-reference summary {
   min-height: 44px;
@@ -555,7 +370,7 @@
 }
 
 .db-dna-scores {
-  gap: 14px;
+  gap: 16px;
   justify-items: stretch;
 }
 
@@ -669,13 +484,12 @@
   cursor: pointer;
 }
 
-.db-site :is(.db-filter-options button, .db-cms-pagination button):not(:disabled):hover,
-.db-nav-menu summary:hover {
+.db-site :is(.db-filter-options button, .db-cms-pagination button):not(:disabled):hover {
   background: var(--db-ink);
   color: var(--db-paper);
 }
 
-.db-site :is(button, input, select, textarea):not(:where(.distrik-berisik .ea-hero *)):disabled {
+.db-site :is(button, input, select, textarea):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -714,21 +528,6 @@
   background: var(--db-signal);
 }
 
-.db-creator-folder {
-  display: grid;
-  min-width: 0;
-  align-content: start;
-  justify-items: center;
-  gap: 12px;
-  padding-inline: 12px;
-  text-align: center;
-}
-
-.db-creator-folder .gf-root {
-  text-align: start;
-  font-family: var(--db-ui);
-}
-
 .db-profile {
   display: grid;
   max-width: 900px;
@@ -743,43 +542,6 @@
 
 .db-profile dt {
   font-weight: 600;
-}
-
-.db-footer {
-  padding-block: 32px;
-  background: var(--color-ea-ink);
-  color: var(--color-ea-page);
-}
-
-.db-footer-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 24px 48px;
-}
-
-.db-footer-brand {
-  font-size: clamp(1.4rem, 4vw, 2.4rem);
-}
-
-.db-footer-top p {
-  margin-top: 8px;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-}
-
-.db-footer a:is(:hover, [aria-current='page']) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.db-footer-values {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--db-paper) 45%, transparent);
-  color: var(--db-signal);
-  font-size: 0.8rem;
-  letter-spacing: 0.12em;
 }
 
 @media (min-width: 768px) {
@@ -803,79 +565,19 @@
   }
 }
 
-@media (min-width: 1024px) and (min-aspect-ratio: 5/4) {
-  .distrik-berisik .ea-stage {
-    /* Leave space for wrapped role links below the hero actions on short desktops. */
-    min-height: max(680px, calc(var(--ea-w) * 0.55 + 40px));
-  }
-
-  .distrik-berisik .ea-intro-headline {
-    font-size: max(20px, 27 * var(--ea-u));
-    margin-bottom: calc(18 * var(--ea-u));
-  }
-
-  .distrik-berisik .ea-intro-rule {
-    margin-bottom: calc(18 * var(--ea-u));
-  }
-
-  .distrik-berisik .db-hero-actions {
-    margin-top: 10px;
-    row-gap: 4px;
-  }
-
-  .distrik-berisik .ea-socials {
-    top: max(var(--ea-last-top) + 44 * var(--ea-u) + max(345 * var(--ea-u), 315px), 100% - 70px);
-    max-width: calc(var(--ea-portrait-left) - 14px);
-    row-gap: 0;
-  }
-
-  .distrik-berisik .ea-socials .ea-link {
-    min-height: 32px;
-  }
+.db-creator-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-block: 1rem;
 }
 
-@media (min-width: 1024px) and (max-height: 760px) and (min-aspect-ratio: 5/4) {
-  .distrik-berisik .ea-intro {
-    top: calc(var(--ea-top) + 182 * var(--ea-u));
-  }
-
-  .distrik-berisik :is(.ea-intro-roles, .ea-intro-headline, .ea-intro-rule) {
-    margin-bottom: 10px;
-  }
-
-  .distrik-berisik .ea-intro-description {
-    font-size: 14px;
-    line-height: 1.45;
-  }
-}
-
-@media (min-width: 1280px) {
-  .distrik-berisik .ea-nav {
-    --ea-nav-gap: clamp(12px, 1.4vw, 24px);
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-areas: 'left brand right';
-    min-height: var(--ea-nav-h);
-    padding-block: 0;
-  }
-
-  .distrik-berisik .ea-nav-logo {
-    justify-self: center;
-  }
-
-  .distrik-berisik :is(.ea-nav-left, .ea-nav-right) {
-    display: flex;
-  }
-
-  .distrik-berisik .ea-nav-cta {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    display: grid;
-    grid-area: auto;
-    align-content: center;
-  }
-
-  .distrik-berisik :is(.db-nav-shortcut, .db-nav-menu) {
-    display: none;
-  }
-}
+.db-creator-entry > :only-child { grid-column: 1 / -1; }
+.db-creator-entry .db-photo-slot { width: clamp(3rem, 10vw, 5rem); margin: 0; }
+.db-creator-entry .db-photo-slot figcaption { overflow-wrap: anywhere; }
+.db-creator-entry h3 { font-size: 1.3rem; }
+.db-creator-entry p { color: var(--muted-foreground); font-size: .875rem; }
+.db-site .db-text-link { color: var(--primary); }
+.db-site .db-field :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { border-color: var(--input); border-radius: var(--radius-md); }

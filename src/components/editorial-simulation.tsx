@@ -2,7 +2,7 @@ import { simulationDecisions as decisions } from '@/content/cms-presentation'
 import { useCopy } from '@/content/cms-context'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { InkButton } from '@/components/ui/elias-author-hero'
+import { ActionButton } from '@/components/ui/action-button'
 
 export default function EditorialSimulation() {
   const copy = useCopy("Simulasi Editorial")
@@ -46,14 +46,14 @@ export default function EditorialSimulation() {
         ))}
       </fieldset>
       <div className='db-actions'>
-        <InkButton type='submit' label={copy("Lihat umpan balik")} disabled={selected === null || reviewed} />
+        <ActionButton type='submit' label={copy("Lihat umpan balik")} disabled={selected === null || reviewed} />
       </div>
       {response && (
         <div className='db-quiz-result-block'>
           <h3 ref={feedbackHeading} tabIndex={-1} aria-describedby='editorial-feedback'>{copy("Umpan balik")}</h3>
           <p id='editorial-feedback'>{copy(response.feedback)}</p>
           <div className='db-actions'>
-            <InkButton href={copy("/tools/quality-check")} label={copy("Lanjut ke Quality Check")} />
+            <ActionButton href={copy("/tools/quality-check")} label={copy("Lanjut ke Quality Check")} />
             <button type='button' className='db-text-link db-quiz-text-button' onClick={retry}>{copy("Coba lagi")}</button>
           </div>
         </div>

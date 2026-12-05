@@ -1,0 +1,88 @@
+.tpf {
+  --tpf-sheet: var(--primary);
+  --tpf-paper: var(--paper-inset);
+  --tpf-on-sheet: var(--primary-foreground);
+  --tpf-on-paper: var(--foreground);
+  --tpf-rim: color-mix(in srgb, var(--tpf-paper) 60%, var(--tpf-on-paper));
+  --tpf-shine: color-mix(in srgb, var(--tpf-sheet) 60%, var(--tpf-on-sheet));
+  --tpf-shadow: color-mix(in srgb, var(--tpf-sheet) 55%, var(--tpf-on-paper));
+  --tpf-edge-height: clamp(3.75rem, 7vw, 6.5rem);
+  --tpf-pin-width: clamp(2.75rem, 5vw, 4rem);
+  background: var(--tpf-paper);
+  color: var(--tpf-on-paper);
+  font-family: var(--type-body);
+  overflow: clip;
+}
+
+.tpf-wrap {
+  width: min(100% - 2 * var(--db-gutter, 20px), var(--site-width));
+  margin-inline: auto;
+}
+.tpf-sheet-content {
+  background: var(--tpf-sheet);
+  color: var(--tpf-on-sheet);
+  padding-block: clamp(1.25rem, 3vw, 2.25rem) calc(2 * var(--tpf-pin-width) - .45 * var(--tpf-edge-height) + .75rem);
+}
+.tpf-sheet-content :focus-visible { outline: 2px solid var(--tpf-on-sheet); outline-offset: 3px; }
+.tpf-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: .5rem 1rem;
+  align-items: center;
+  padding-bottom: .8rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--tpf-on-sheet) 45%, var(--tpf-sheet));
+}
+.tpf-logo { font: 700 clamp(1.05rem, 2vw, 1.5rem)/1.2 var(--type-display); }
+.tpf-links,
+.tpf-contact { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .65rem; }
+.tpf-contact { position: relative; justify-content: flex-end; font-size: .85rem; min-width: 0; }
+.tpf-contact a { overflow-wrap: anywhere; }
+.tpf-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tpf :is(.tpf-links, .tpf-contact) :is(a, button) {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.tpf button { cursor: pointer; }
+.tpf a:hover { text-decoration: underline; text-underline-offset: .23em; }
+.tpf-toast { position: absolute; inset-block-start: 100%; inset-inline-end: 0; background: var(--tpf-on-sheet); color: var(--tpf-sheet); padding: .35rem .7rem; z-index: 1; }
+.tpf-sheet-content .tpf-dropdown-panel :focus-visible { outline-color: var(--ring); }
+.tpf-status { display: inline-flex; align-items: center; min-height: 44px; margin-top: .75rem; text-decoration: underline; text-underline-offset: .23em; }
+.tpf-news { margin-top: 1rem; display: grid; gap: .5rem; max-width: 26rem; }
+.tpf-news > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tpf-news :is(input, button) { min-height: 44px; background: var(--tpf-on-sheet); color: var(--tpf-sheet); padding: .4rem .7rem; }
+.tpf-news input { min-width: 0; flex: 1; }
+.tpf-news button:disabled { cursor: not-allowed; opacity: .7; }
+.tpf-edge { position: relative; height: var(--tpf-edge-height); }
+.tpf-edge > svg { display: block; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.tpf-rim { fill: var(--tpf-rim); }
+.tpf-tear { fill: var(--tpf-sheet); }
+.tpf-fold-light { stop-color: var(--tpf-on-sheet); }
+.tpf-fold-dark { stop-color: var(--tpf-rim); }
+.tpf-pin {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: var(--tpf-pin-width);
+  transform: translate(-50%, -100%) rotate(5deg);
+  filter: drop-shadow(.2rem .3rem .35rem color-mix(in srgb, var(--tpf-on-paper) 45%, transparent));
+}
+.tpf-pin svg { display: block; width: 100%; }
+.tpf-pin:focus-visible { outline: 2px solid var(--tpf-on-sheet); box-shadow: 0 0 0 4px var(--tpf-on-paper); }
+.tpf-pin-shadow { stop-color: var(--tpf-shadow); }
+.tpf-pin-glint { stop-color: var(--tpf-shine); }
+.tpf-pin-body { stop-color: var(--tpf-sheet); }
+.tpf-highlight { fill: var(--tpf-on-sheet); opacity: .65; }
+.tpf-needle { fill: var(--tpf-on-paper); }
+.tpf-paper-footer { display: grid; gap: .75rem; padding-block: 0 1.4rem; }
+.tpf-word { width: fit-content; font: 600 clamp(2rem, 7.5vw, 6.25rem)/1.06 var(--type-display); letter-spacing: -.055em; overflow-wrap: anywhere; }
+.tpf-colophon, .tpf-paper-footer nav { display: flex; flex-wrap: wrap; gap: .3rem 1.25rem; }
+.tpf-colophon { color: var(--muted-foreground); font-size: .85rem; }
+
+@media (max-width: 600px) {
+  .tpf-top { grid-template-columns: auto minmax(0, 1fr); }
+  .tpf-logo { grid-column: 2; justify-self: end; }
+  .tpf-contact { grid-column: 1 / -1; justify-content: flex-start; }
+}

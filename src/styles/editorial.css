@@ -1,3 +1,5 @@
+/* Hallmark · v2.0.0 · redesign: full · built: Distrik Berisik · genre: editorial · theme: brand · shape: Index-First · hero: Settled · nav: masthead · footer: colophon · signature: Newstrict lead story */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R5 V4 · weakest: S; make the Newstrict lead recognisable using the existing index and its own masthead. */
 .db-editorial .db-section h2 {
   max-width: 24ch;
   font-size: clamp(1.625rem, 4.5vw, 3.5rem);
@@ -5,9 +7,7 @@
 }
 
 .db-editorial .db-copy-grid {
-  gap: 1px;
-  border: 1px solid var(--db-ink);
-  background: var(--db-ink);
+  gap: 0 1.5rem;
 }
 
 .db-editorial .db-copy-card {
@@ -16,8 +16,8 @@
   align-content: start;
   gap: 8px;
   min-width: 0;
-  padding: clamp(16px, 3vw, 32px);
-  border: 0;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
   background: var(--db-paper);
 }
 
@@ -27,52 +27,6 @@
 
 .db-editorial .db-actions + .db-section {
   margin-top: clamp(24px, 5vw, 64px);
-}
-
-.db-site :is(.db-editorial, .db-editorial-shell .ea-nav) .ea-cta {
-  max-width: 100%;
-  min-height: 44px;
-  height: auto;
-  padding-block: 4px;
-  padding-inline: 16px 8px;
-  border: 1px solid var(--db-ink);
-  border-radius: 0;
-  background: var(--db-signal);
-  color: var(--db-ink);
-  white-space: normal;
-  transition: none;
-}
-
-.db-site :is(.db-editorial, .db-editorial-shell .ea-nav) .ea-cta::before {
-  display: none;
-}
-
-.db-site :is(.db-editorial, .db-editorial-shell .ea-nav) .ea-cta-mark {
-  flex: none;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-}
-
-.db-site :is(.db-editorial, .db-editorial-shell .ea-nav) .ea-cta:not(:disabled):is(:hover, :focus-visible),
-.db-site .db-callout .ea-cta {
-  background: var(--db-ink);
-  color: var(--db-signal);
-}
-
-.db-site .db-callout .ea-cta:not(:disabled):is(:hover, :focus-visible) {
-  background: var(--db-paper);
-  color: var(--db-ink);
-}
-
-.db-editorial-tools .ea-cta:not(:disabled):is(:hover, :focus-visible) {
-  border-color: var(--db-signal);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .db-site :is(.db-editorial, .db-editorial-shell .ea-nav) :is(.ea-cta-mark, .ea-cta-arrow, .ea-roll span) {
-    transition: none;
-  }
 }
 
 .db-overview.db-editorial {
@@ -162,13 +116,12 @@
 
 .db-editorial .db-photo-media[data-photo-state='placeholder'] {
   padding: 16px;
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--db-paper) 92%, var(--db-ink)) 0 11px, var(--db-paper) 11px 12px);
+  background: var(--muted);
 }
 
 .db-editorial .db-photo-media span {
   padding: 8px 12px;
-  border: 1px solid var(--db-ink);
-  background: var(--db-paper);
+  background: var(--muted);
   font: 0.875rem/1.45 var(--db-ui);
   text-align: center;
 }
@@ -208,8 +161,8 @@
 }
 
 .db-editorial .db-cms-byline { margin-top: 16px; color: var(--color-ea-muted); }
-.db-editorial .db-cms-body { display: grid; gap: 16px; margin-block: 24px; }
-.db-editorial .db-cms-body blockquote { border-inline-start: 3px solid var(--db-ink); padding-inline-start: 16px; }
+.db-editorial .db-cms-body { display: grid; gap: 16px; margin: 1.5rem auto 2.5rem; font-size: 1.08rem; }
+.db-editorial .db-cms-body blockquote { border-inline-start: 3px solid var(--primary); padding-inline-start: 16px; }
 .db-editorial .db-cms-photo { margin-block: 12px; }
 .db-editorial .db-cms-filters { margin-bottom: 16px; }
 .db-editorial .db-cms-pagination { margin-top: 16px; }

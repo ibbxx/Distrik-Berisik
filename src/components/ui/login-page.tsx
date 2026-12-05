@@ -4,7 +4,6 @@ import type { FormEventHandler } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/login-page-utils/field'
-import { GradientMesh } from '@/components/ui/login-page-utils/gradient-mesh'
 import distrikBerisikLogo from '../../../image.png'
 
 type LoginPageProps = {
@@ -16,24 +15,24 @@ type LoginPageProps = {
 
 export function LoginPage({ enabled, busy, message, onSubmit }: LoginPageProps) {
   return (
-    <main className='grid min-h-svh bg-background text-foreground lg:grid-cols-2'>
-      <div className='flex min-w-0 flex-col p-6 md:p-10'>
-        <header className='flex justify-center md:justify-start'>
+    <main className='min-h-svh border-t-4 border-primary bg-background text-foreground'>
+      <div className='mx-auto grid min-w-0 max-w-5xl gap-8 p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-14 md:py-20'>
+        <header className='flex items-start bg-primary p-5 md:min-h-48 md:p-8'>
           <a href='/' aria-label='Beranda Distrik Berisik'
-            className='inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4'>
-            <img src={distrikBerisikLogo} alt='' width={80} height={80} className='size-20 rounded-lg' />
+            className='inline-flex rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-foreground'>
+            <img src={distrikBerisikLogo} alt='' width={80} height={80} className='size-20 md:size-28' />
           </a>
         </header>
-        <div className='flex flex-1 items-center justify-center py-12'>
+        <div className='flex min-w-0 items-start'>
           <div className='w-full max-w-sm'>
-            <div className='mb-7 flex flex-col items-center gap-2 text-center'>
-              <h1 className='text-2xl font-bold tracking-tight'>Masuk panel admin</h1>
+            <div className='mb-6 border-b border-border pb-4'>
+              <h1 className='mb-2 text-3xl font-semibold tracking-tight'>Masuk panel admin</h1>
               <FieldDescription className='text-balance'>
                 Gunakan akun yang diberi akses untuk mengelola situs.
               </FieldDescription>
             </div>
             {enabled === null ? (
-              <FieldDescription className='text-center' role='status'>Memeriksa koneksi panel…</FieldDescription>
+              <FieldDescription role='status'>Memeriksa koneksi panel…</FieldDescription>
             ) : !enabled ? (
               <FieldDescription className='rounded-md border border-border bg-muted p-3' role='status'>
                 Hubungkan Supabase CMS di server untuk mengaktifkan panel.
@@ -43,22 +42,19 @@ export function LoginPage({ enabled, busy, message, onSubmit }: LoginPageProps) 
                 <FieldGroup>
                   <Field>
                     <FieldLabel htmlFor='admin-email'>Email admin</FieldLabel>
-                    <Input id='admin-email' name='email' type='email' autoComplete='username' required />
+                    <Input className='min-h-11' id='admin-email' name='email' type='email' autoComplete='username' required />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor='admin-password'>Kata sandi</FieldLabel>
-                    <Input id='admin-password' name='password' type='password' autoComplete='current-password' required />
+                    <Input className='min-h-11' id='admin-password' name='password' type='password' autoComplete='current-password' required />
                   </Field>
                   {message && <p className='rounded-md border border-border bg-muted p-3 text-sm' role='alert'>{message}</p>}
-                  <Button type='submit' disabled={busy} className='w-full'>{busy ? 'Sedang masuk…' : 'Masuk'}</Button>
+                  <Button type='submit' disabled={busy} className='min-h-11 w-full'>{busy ? 'Sedang masuk…' : 'Masuk'}</Button>
                 </FieldGroup>
               </form>
             )}
           </div>
         </div>
-      </div>
-      <div className='relative hidden bg-muted lg:block' aria-hidden='true'>
-        <GradientMesh />
       </div>
     </main>
   )

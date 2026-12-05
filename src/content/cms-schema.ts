@@ -60,7 +60,11 @@ export const cmsSchema = z.object({
   photos: z.record(z.string().max(100), mediaPlacement.nullable()),
   seo: z.record(z.string().max(150), seoSchema),
   navigation: z.array(menuItem).max(12), footer: z.array(menuItem).max(20),
-  contact: z.object({ email, partnershipEmail: email, registrationUrl: link, sessionRequestUrl: link, social: z.array(menuItem).max(15) }),
+  contact: z.object({
+    email, partnershipEmail: email, registrationUrl: link, sessionRequestUrl: link,
+    newsletterUrl: link.refine(value => !value || /^https:\/\//i.test(value), 'Gunakan tautan newsletter HTTPS.').optional(),
+    social: z.array(menuItem).max(15)
+  }),
   collections: z.object({
     articles: z.array(cmsEntry).max(500), rubrics: z.array(cmsEntry).max(100),
     authors: z.array(cmsEntry).max(150), programs: z.array(cmsEntry).max(150),

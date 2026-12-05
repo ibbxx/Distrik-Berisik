@@ -1,6 +1,6 @@
 import { useCopy } from '@/content/cms-context'
 import { useEffect, useState } from 'react'
-import { InkButton } from '@/components/ui/elias-author-hero'
+import { ActionButton } from '@/components/ui/action-button'
 import { qualityCriteria } from '@/content/blueprint'
 import { downloadTextFile } from '@/lib/utils'
 
@@ -77,7 +77,7 @@ export default function QualityCheck() {
       </fieldset>
       {complete && <p className='db-quality-completion' aria-hidden='true'>{copy(completion)}</p>}
       <div className='db-actions'>
-        <InkButton label={copy("Unduh checklist")} onClick={downloadChecklist} />
+        <ActionButton label={copy("Unduh checklist")} onClick={downloadChecklist} />
         <button className='db-text-link db-quiz-text-button' type='button' onClick={() => setChecked(new Set())}>{copy("Reset checklist")}</button>
       </div>
     </section>

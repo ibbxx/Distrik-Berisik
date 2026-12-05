@@ -255,8 +255,9 @@ function SettingsPanel({ snapshot, update, library }: { snapshot: CmsSnapshot; u
     <section className='admin-card'>
       <h2>Kontak dan kanal resmi</h2>
       <div className='admin-fields-grid'>{([
-        ['email', 'Email umum'], ['partnershipEmail', 'Email kemitraan'], ['registrationUrl', 'Tautan pendaftaran resmi'], ['sessionRequestUrl', 'Tautan permintaan sesi']
-      ] as const).map(([key, label]) => <Field label={label} key={key} value={contact[key]}
+        ['email', 'Email umum'], ['partnershipEmail', 'Email kemitraan'], ['registrationUrl', 'Tautan pendaftaran resmi'],
+        ['sessionRequestUrl', 'Tautan permintaan sesi'], ['newsletterUrl', 'Tautan newsletter (HTTPS)']
+      ] as const).map(([key, label]) => <Field label={label} key={key} value={contact[key] ?? ''}
         onChange={value => update({ ...snapshot, contact: { ...contact, [key]: value } })} />)}</div>
       {links('Media sosial', contact.social, social => update({ ...snapshot, contact: { ...contact, social } }))}
     </section>

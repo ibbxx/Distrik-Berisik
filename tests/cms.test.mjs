@@ -1,8 +1,11 @@
+import { districtHomeDestination } from '../src/content/district.ts'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import test from 'node:test'
 import sharp from 'sharp'
-import { cmsPublicPaths, newEntry, resolveCmsRoute, seedCms } from '../src/content/cms.ts'
+import { cmsPublicPaths, newEntry, publicContact, publicMenus, resolveCmsRoute, seedCms } from '../src/content/cms.ts'
+import { foundingSeats } from '../src/content/district.ts'
+import { overview, sitePages } from '../src/content/site.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
 import { supabaseCmsServices } from '../server/cms-http.ts'
 import { validatePublication } from '../server/cms-store.ts'
@@ -10,9 +13,56 @@ import { validatePublication } from '../server/cms-store.ts'
 test('seed CMS mempertahankan rute lama, alias, dan profil placeholder', () => {
   assert(cmsSchema.safeParse(seedCms).success)
   assert.doesNotThrow(() => validatePublication(seedCms, []))
-  assert.equal(cmsPublicPaths(seedCms).length, 33)
+  const publicPaths = cmsPublicPaths(seedCms)
+  assert.equal(new Set(publicPaths).size, publicPaths.length)
+  for (const path of ['/ecosystem', '/newstrict', '/legacy', '/people', '/100-voices']) assert(publicPaths.includes(path))
+  assert.equal(resolveCmsRoute(seedCms, '/insights').path, '/newstrict')
   assert.equal(resolveCmsRoute(seedCms, '/membership').path, '/alliance')
   assert.equal(resolveCmsRoute(seedCms, '/creator-network/explainer').title, 'Profil Explainer')
+})
+
+test('kontak publik melengkapi snapshot lama dan menjaga tautan CMS', () => {
+  const legacy = { ...seedCms.contact, email: '', social: [] }
+  const instagram = { path: 'https://www.instagram.com/distrik_berisik/', label: 'Instagram' }
+  assert.equal(publicContact(legacy).email, 'berisikberdampak@gmail.com')
+  assert.deepEqual(publicContact(legacy).social, [instagram])
+
+  const configured = {
+    ...legacy, email: 'editor@example.com',
+    social: [{ path: instagram.path.slice(0, -1), label: 'Instagram resmi' }, { path: 'https://example.com/', label: 'Komunitas' }]
+  }
+  assert.deepEqual(publicContact(configured), configured)
+})
+
+test('navigasi mengikuti anchor referensi dan snapshot lama mendapat struktur yang sama', () => {
+  const legacy = {
+    ...seedCms,
+    navigation: overview.map(item => ({ path: item.path, label: item.title })),
+    footer: sitePages.map(item => ({ path: item.path, label: item.title })),
+  }
+  const menus = publicMenus(seedCms)
+  assert.deepEqual(menus.navigation.map(item => item.path), ['/', '/ecosystem', '/newstrict', '/programs', '/legacy', '/people', '/about'])
+  assert.deepEqual(menus.footer.map(item => item.path), ['/newstrict', '/programs', '/alliance', '/legacy', '/people', '/100-voices', '/about'])
+  assert.deepEqual(publicMenus(legacy), menus)
+  assert.equal(districtHomeDestination('#people'), '/people')
+  assert.equal(districtHomeDestination('#voices100'), '/100-voices')
+  assert.equal(districtHomeDestination('#books'), '/programs#books')
+  assert.equal(districtHomeDestination('#intro'), '/about/manifesto')
+  assert.equal(districtHomeDestination('#unknown'), undefined)
+  assert.deepEqual(publicMenus({ ...legacy, navigation: [{ path: '/#people', label: 'Tim DB' }] }).navigation,
+    [{ path: '/people', label: 'Tim DB' }])
+  assert.equal(foundingSeats.filter(seat => seat.prefix === 'JR').length, 8)
+  assert.equal(new Set(foundingSeats.map(seat => seat.code)).size, 24)
+})
+
+test('tautan newsletter opsional dan hanya menerima alamat HTTPS', () => {
+  assert.equal(cmsSchema.parse(seedCms).contact.newsletterUrl, undefined)
+  const draft = structuredClone(seedCms)
+  draft.contact.newsletterUrl = 'https://example.com/subscribe'
+  const published = cmsSchema.parse(draft)
+  assert.equal(publicContact(published.contact).newsletterUrl, draft.contact.newsletterUrl)
+  draft.contact.newsletterUrl = 'http://example.com/subscribe'
+  assert.equal(cmsSchema.safeParse(draft).success, false)
 })
 
 test('publikasi menolak tautan berbahaya, slug yang berubah dan profil tanpa persetujuan', () => {

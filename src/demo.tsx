@@ -1,81 +1,65 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
-import Elias from '@/components/ui/elias-author-hero'
-import PORTRAIT_SRC from '@/assets/hero-portrait.png'
-import { photoPlacement, useCms, useCmsNavigation, useCopy } from '@/content/cms-context'
-import { mapCopy } from '@/content/cms-presentation'
-import { visibleEntries } from '@/content/cms'
-import { benefits, roles } from './content/site'
-import { allianceTitle, chapter, findPath, heroDescription } from './content/blueprint'
-import { NETWORK_BOOKS, PROGRAM_BOOKS, type CarouselView } from './content/home'
+import { ArrowDown, ArrowUpRight } from 'lucide-react'
+import { useCms, useCopy } from '@/content/cms-context'
+import { heroDescription } from '@/content/blueprint'
+import { FOOTER_MOTTO } from '@/content/site'
 
-const isCapture = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('capture') === '1'
+const groups = [
+  { title: 'Belajar', links: [
+    ['Program', '/programs', 'Pelatihan, fellowship, dan pertukaran media'],
+    ['Tools', '/tools', 'Panduan dan alat untuk kerja editorial'],
+    ['Find Your Path', '/tools/find-your-path', 'Temukan langkah sesuai peranmu'],
+  ] },
+  { title: 'Terhubung', links: [
+    ['Ekosistem', '/ecosystem', 'Empat pilar Distrik Berisik'],
+    ['Alliance', '/alliance', 'Jejaring kreator, jurnalis, dan media'],
+    ['Our People', '/people', 'Tim dan rancangan council'],
+    ['100 Voices', '/100-voices', 'Visi komunitas perintis'],
+  ] },
+  { title: 'Baca dan riset', links: [
+    ['Newstrict', '/newstrict', 'Artikel, perspektif, dan verifikasi'],
+    ['Riset', '/research', 'Kualitas informasi dan dampak setelah atensi'],
+  ] },
+  { title: 'Tentang dan kerja sama', links: [
+    ['Tentang DB', '/about', 'Manifesto dan alasan kami hadir'],
+    ['LEGACY', '/legacy', 'Layanan editorial dan kolaborasi'],
+    ['Kontak', '/contact', 'Hubungi Distrik Berisik'],
+  ] },
+]
 
-export default function Demo({ children }: { children?: ReactNode }) {
-  const copy = useCopy('Hero Elias')
-  const { snapshot, images } = useCms()
-  const navigation = useCmsNavigation('/')
-  const [capture] = useState(isCapture)
-  const [view, setView] = useState<CarouselView>('programs')
-  const [failedPortrait, setFailedPortrait] = useState('')
-  const editedPortrait = photoPlacement(snapshot.photos['hero-portrait'], images)
-  const portrait = editedPortrait && editedPortrait.src !== failedPortrait ? {
-    ...editedPortrait, width: editedPortrait.width ?? 1261, height: editedPortrait.height ?? 1247,
-    onError: () => setFailedPortrait(editedPortrait.src)
-  } : { src: PORTRAIT_SRC, width: 1261, height: 1247, alt: copy('Pria mengenakan jaket hitam dan dasi merah') }
-  const programs = visibleEntries(snapshot, 'programs')
-  const creators = visibleEntries(snapshot, 'creators')
-  const books = view === 'programs'
-    ? PROGRAM_BOOKS.flatMap(book => {
-      const program = programs.find(item => book.href === '/programs/' + item.slug)
-      return program ? [{ ...mapCopy(book, copy), title: program.title, chapter: program.title }] : []
-    })
-    : NETWORK_BOOKS.filter(book => book.title === view).map(book => {
-      const published = creators.find(profile => profile.creator?.role === view)
-      return { ...mapCopy(book, copy), href: published ? '/creator-network/' + published.slug : '/creator-network' }
-    })
+export default function PublicHome({ brand }: { brand: string }) {
+  const { snapshot } = useCms()
+  const copy = useCopy('Home')
+  const footerCopy = useCopy('Footer')
+  const description = snapshot.copy['Hero Elias']?.[heroDescription] ??
+    'Ruang belajar dan berkolaborasi bagi kreator, jurnalis, dan media.'
 
-  return (
-    <Elias
-      reducedMotion={capture ? true : undefined}
-      afterHero={children}
-      className='distrik-berisik'
-      {...navigation}
-      name={{ first: copy('Distrik'), last: copy('Berisik') }}
-      intro={{
-        roles: [copy(chapter)],
-        headline: [copy('Where Creators'), copy('Meet Journalism.')],
-        description: copy(heroDescription),
-        actions: [
-          { label: copy(findPath.title), href: copy(findPath.path) },
-          { label: copy('Explore the Alliance'), href: copy('/alliance') }
-        ]
-      }}
-      portrait={portrait}
-      books={books}
-      bookCard={{ href: '#books', open: copy('Buka'), close: copy(books.length === 1 ? 'Tutup' : 'Tutup dan lihat berikutnya'), folio: '1' }}
-      motion={{ cursor: { readLabel: copy('Buka') } }}
-      letter={{
-        eyebrow: copy('Alliance'),
-        greeting: copy(allianceTitle),
-        stamp: copy('Alliance'),
-        postmark: copy('Berisik'),
-        seal: copy('DB'),
-        sealing: copy('Individual & institutional membership'),
-        messages: [
-          copy('Creator, Journalist, dan Media. Tiga jalur untuk belajar dan berkembang bersama.'),
-          benefits.map(item => copy(item.title)).join(' · ') + '.',
-          copy('Keanggotaan individu dan institusi. Setiap aplikasi ditinjau oleh tim.')
-        ],
-        counter: copy('Catatan')
-      }}
-      socialLinksLabel={copy('Filter Indonesia News Creator Network')}
-      socialLinks={roles.map(({ name }) => ({
-        label: copy(name),
-        href: '#books',
-        active: view === name,
-        onClick: () => setView(name)
-      }))}
-    />
-  )
+  return <>
+    <header className='db-home-hero'>
+      <div className='db-home-hero-copy'>
+        <h1>{brand}</h1>
+        <p>{description}</p>
+        <div className='db-home-hero-actions'>
+          <a href='#jelajahi'>Jelajahi distrik<ArrowDown aria-hidden size={18} /></a>
+          <a href='/tools/find-your-path'>Find Your Path<ArrowUpRight aria-hidden size={18} /></a>
+        </div>
+      </div>
+      <div className='db-home-poster'>
+        <span className='db-home-poster-mark' aria-hidden='true'>DB.</span>
+        <p>{footerCopy(FOOTER_MOTTO)}</p>
+      </div>
+    </header>
+    <nav id='jelajahi' className='db-directory' aria-label='Jelajahi Distrik Berisik'>
+      {groups.map(group => <section className='db-directory-group' key={group.title}>
+        <h2>{copy(group.title)}</h2>
+        <ul className='db-public-list'>
+          {group.links.map(([label, href, description]) => <li key={href}>
+            <a className='db-directory-link' href={href}>
+              <span>{copy(label)}<small>{copy(description)}</small></span>
+              <ArrowUpRight aria-hidden size={18} />
+            </a>
+          </li>)}
+        </ul>
+      </section>)}
+    </nav>
+  </>
 }

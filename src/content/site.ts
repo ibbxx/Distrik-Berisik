@@ -3,6 +3,7 @@ import {
   researchQuestion, segments, sessionPath, supportRoutes, supportTitle, toolsOverview, toolsTitle
 } from './blueprint.ts'
 import type { EditorialImage } from './editorial.ts'
+import { districtPages, featuredPrograms } from './district.ts'
 
 export const BRAND = 'Distrik Berisik'
 export const HERO = 'Where Creators Meet Journalism.'
@@ -86,11 +87,11 @@ export const programs: readonly Program[] = [
     slug: 'cjdp',
     title: 'Creator Journalism Development Program (CJDP)',
     short: 'Strengthen Your Craft.',
-    summary: 'Pendidikan profesional untuk mengembangkan keterampilan jurnalistik kreator.',
+    summary: featuredPrograms[0].description,
     background: 'Kreator informasi ikut membentuk percakapan publik dan perlu membangun keterampilan untuk mengolah temuan menjadi karya.',
     objectives: 'Mengembangkan talenta kreator melalui pembelajaran, mentoring, dan praktik produksi karya.',
-    duration: '30 hari program dan 90 hari tindak lanjut (usulan).',
-    activities: ['Identity & Integrity', 'Research & Reporting', 'Storytelling & Audience', 'Impact & Sustainability', 'Satu kunjungan institusi'],
+    duration: 'Empat minggu (usulan).',
+    activities: ['Foundations', 'Verify', 'Tell the Story', 'Publish & Review'],
     outcomes: 'Empat karya dalam rancangan program.',
     proposed: true
   },
@@ -98,7 +99,7 @@ export const programs: readonly Program[] = [
     slug: 'media-exchange',
     title: 'Creator Media Exchange',
     short: 'Beyond Borders. Beyond Perspectives.',
-    summary: 'Program pertukaran pengetahuan dan kolaborasi lintas media.',
+    summary: featuredPrograms[2].description,
     background: 'Program ini mempertemukan kreator, jurnalis, dan organisasi media untuk belajar dari praktik lintas lingkungan.',
     objectives: 'Membuka ruang pertukaran, inovasi format, dan kolaborasi jurnalistik.',
     duration: '7–14 hari (usulan).',
@@ -117,12 +118,13 @@ export const programs: readonly Program[] = [
     slug: 'fellowship',
     title: 'Distrik Berisik Fellowship',
     short: 'Developing Excellence',
-    summary: 'Ruang pendalaman intelektual dan pengembangan karya berkepentingan publik.',
+    summary: featuredPrograms[1].description,
     background: 'Isu publik membutuhkan riset yang mendalam dan dialog yang mempertemukan berbagai disiplin.',
     objectives: 'Mendukung riset individual dan pengembangan proyek berkepentingan publik.',
     duration: 'Enam bulan',
     activities: ['Pendalaman intelektual', 'Riset individual', 'Dialog lintas disiplin', 'Pengembangan proyek'],
-    outcomes: 'Proyek berkepentingan publik.'
+    outcomes: 'Proyek berkepentingan publik.',
+    proposed: true
   }
 ]
 
@@ -169,7 +171,8 @@ export const sitePages = [
 ]
 
 const pages = [
-  ...sitePages,
+  ...sitePages.filter(page => page.path !== '/insights'),
+  ...Object.values(districtPages),
   { path: '/about/manifesto', title: 'Manifesto', description: manifestoTitle },
   ...segments,
   { path: sessionPath, title: 'Discovery Session', description: 'Kenali empat jenis sesi untuk individu dan institusi.' },
@@ -189,7 +192,9 @@ const pages = [
 const aliases = new Map([
   ['/why-we-exist', '/about'],
   ['/membership', '/alliance'],
-  ['/join', joinPath]
+  ['/join', joinPath],
+  ['/insights', '/newstrict'],
+  ['/voices100', '/100-voices']
 ])
 
 export const pageMetadata = [
@@ -204,6 +209,7 @@ export const documentTitle = (title: string) => title === 'Home' ? BRAND : title
 
 export const normalizePath = (path: string) => {
   const normalized = path.replace(/\/+$/, '') || '/'
+  if (normalized.startsWith('/insights/')) return '/newstrict/' + normalized.slice('/insights/'.length)
   return aliases.get(normalized) ?? normalized
 }
 

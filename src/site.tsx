@@ -1,14 +1,12 @@
 import { CmsProvider, photoPlacement, useCms, useCmsNavigation, useCopy } from '@/content/cms-context'
-import { entryBases, resolveCmsRoute, seedCms, visibleEntries } from '@/content/cms'
+import { entryBases, publicContact, publicMenus, resolveCmsRoute, seedCms, visibleEntries } from '@/content/cms'
 import type { CmsSnapshot } from '@/content/cms'
 import { mapCopy } from '@/content/cms-presentation'
 import { ContentBlocks, ContentPhoto, EditorialCollection, EditorialDetail } from '@/components/cms-public'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ArrowUpRightIcon, FileTextIcon, MessageSquareIcon, SearchIcon } from 'lucide-react'
-import Elias, { InkButton } from '@/components/ui/elias-author-hero'
-import GlassFolder from '@/components/ui/glass-folder-cards'
-import type { ArtRecipe } from '@/components/ui/glass-folder-cards'
+import { ActionButton } from '@/components/ui/action-button'
 import FindYourPath from '@/components/find-your-path'
 import CreatorDna from '@/components/creator-dna'
 import QualityCheck from '@/components/quality-check'
@@ -17,35 +15,31 @@ import AllianceIntake from '@/components/alliance-intake'
 import EditorialPhoto from '@/components/editorial-photo'
 import EditorialSimulation from '@/components/editorial-simulation'
 import { downloadTextFile } from '@/lib/utils'
-import Home from './demo'
+import { Masthead, PublicFooter } from '@/components/public-chrome'
+import { Input } from '@/components/ui/input'
+import { districtPages } from '@/content/district'
+import PublicHome from './demo'
+import { SocialIcon } from '@/components/ui/pushpin-tear-footer'
 import {
-  benefits, BRAND, FOOTER_MOTTO, HERO, missingPage, MISSION, normalizePath,
+  benefits, BRAND, missingPage, MISSION, normalizePath,
   overview, pageMetadata, PENDING, POSITIONING, purpose, PURPOSE, roles, SOLIDARITY, VALUES, values
 } from './content/site'
 import type { Role } from './content/site'
 import {
-  allianceTitle, editorialFormats, editorialSimulation, findPath, insightsTitle, joinPath, manifestoTitle,
+  allianceTitle, editorialFormats, editorialSimulation, findPath, joinPath, manifestoTitle,
   pathRecommendations, programsTitle, publicationTypes,
   researchAreas, researchQuestion, roadmaps, segments, sessionPath, sessions, supportRoutes,
   supportTitle, toolsOverview, toolsTitle
 } from './content/blueprint'
-import './assets/elias/fonts.css'
-import '@fontsource/archivo-black/latin-400.css'
-import '@fontsource-variable/space-grotesk'
-import '@fontsource-variable/inter'
 import './styles/site.css'
 import './styles/editorial.css'
+import './styles/public-home.css'
 
 type ContentItem = { title: string; description: string; path?: string; action?: { label: string; path: string } }
 type Crumb = { label: string; href: string }
 type Creator = ReturnType<typeof useCreators>[number]
 
 const roleIcons = { Investigator: SearchIcon, Explainer: FileTextIcon, Commentator: MessageSquareIcon }
-const folderArt: Record<Role, ArtRecipe> = {
-  Investigator: { style: 'streak', colors: ['#171717', '#f4e842', '#f5f3ec'] },
-  Explainer: { style: 'streak', colors: ['#f5f3ec', '#f4e842', '#f5f3ec'] },
-  Commentator: { style: 'marble', colors: ['#171717', '#e63b32', '#f5f3ec'] }
-}
 const searchText = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('id')
 const pathForSegment = (title: string) => findPath.path + '?segment=' + title.toLowerCase()
 
@@ -81,18 +75,22 @@ function PageHeader({ label, title, description, parent }: {
           <span aria-current='page'>{title}</span>
         </nav>
       )}
-      <p className='db-label'>{label}</p>
-      <h1>{title}</h1>
+      <div className='db-page-title'>
+        {label !== title && <p className='db-label'>{label}</p>}
+        <h1>{title}</h1>
+      </div>
       <p className='db-lead'>{description}</p>
     </header>
   )
 }
 
-function Section({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
+function Section({ title, children, id, stacked = false }: {
+  title: string; children: ReactNode; id?: string; stacked?: boolean
+}) {
   return (
-    <section className='db-section' id={id}>
+    <section className={stacked ? 'db-section' : 'db-section db-section-rail'} id={id}>
       <h2>{title}</h2>
-      {children}
+      <div className='db-section-body'>{children}</div>
     </section>
   )
 }
@@ -119,47 +117,8 @@ function JoinCallout() {
         <h2>{copy("Join the Alliance")}</h2>
         <p>{copy("Pelajari proses untuk kreator, jurnalis, dan organisasi media.")}</p>
       </div>
-      <InkButton href={joinPath} label={copy("Join Us")} icon='up-right' />
+      <ActionButton href={joinPath} label={copy("Join Us")} icon='up-right' />
     </section>
-  )
-}
-
-function HomeOverview() {
-  const copy = useCopy("Home")
-  return (
-    <div className='db-overview db-editorial'>
-      <div className='db-container'>
-        <Section title={copy("What’s Your Next Chapter?")}>
-          <ContentGrid items={segments.map(segment => ({
-            ...mapCopy(segment, copy),
-            action: { label: copy('Mulai sebagai ') + copy(segment.title), path: pathForSegment(segment.title) }
-          }))} />
-        </Section>
-        <section className='db-section db-editorial-story' aria-labelledby='home-story'>
-          <div>
-            <h2 id='home-story'>{copy("A New Chapter. The Same Commitment.")}</h2>
-            <p className='db-prose'>{copy("Kreator, jurnalis, dan organisasi media membawa pengalaman berbeda. Distrik Berisik mempertemukan ketiganya untuk belajar, berkolaborasi, dan memperkuat kualitas informasi publik.")}</p>
-            <InkButton href={copy("/about")} label={copy("Tentang Distrik Berisik")} icon='up-right' />
-          </div>
-          <EditorialPhoto slot='home-story' />
-        </section>
-      </div>
-      <section className='db-section db-editorial-tools' aria-labelledby='home-tools'>
-        <div className='db-container'>
-          <header className='db-editorial-tools-heading'>
-            <h2 id='home-tools'>{copy(toolsTitle)}</h2>
-            <a className='db-text-link' href={copy("/tools")}>{copy("Semua alat ")}<ArrowUpRightIcon size={16} aria-hidden /></a>
-          </header>
-          <ContentGrid items={mapCopy(toolsOverview, copy)} className='db-editorial-tool-grid' />
-        </div>
-      </section>
-      <div className='db-container'>
-        <Section title={copy("Jelajahi Distrik Berisik")}>
-          <ContentGrid items={mapCopy(overview.filter(item => item.path !== '/about' && item.path !== '/tools'), copy)} />
-        </Section>
-        <JoinCallout />
-      </div>
-    </div>
   )
 }
 
@@ -168,7 +127,7 @@ function AboutPage() {
   return (
     <>
       <PageHeader label={copy("About")} title={copy(manifestoTitle)} description={copy("Jurnalisme sedang berubah, begitu pula orang-orang di baliknya. Kreator, jurnalis, dan organisasi media bisa saling belajar untuk memperkuat informasi publik.")} />
-      <div className='db-actions'><InkButton href={copy("/about/manifesto")} label={copy("Baca manifesto")} /></div>
+      <div className='db-actions'><ActionButton href={copy("/about/manifesto")} label={copy("Baca manifesto")} /></div>
       <Section title={copy("A New Chapter. The Same Commitment.")}>
         <div className='db-editorial-story'>
           <div className='db-prose'>
@@ -178,7 +137,12 @@ function AboutPage() {
           <EditorialPhoto slot='about-archive' />
         </div>
       </Section>
+      <Section title='One ecosystem. Many places to grow.' stacked>
+        <p className='db-prose'>Distrik Berisik dibangun dari keyakinan bahwa suara yang berisi dapat menggerakkan perubahan. Kami ingin mempertemukan manusia, meningkatkan kapasitas, dan menjaga kualitas informasi.</p>
+        <p className='db-prose'>Newsroom, Library, Lab, Academy, Plaza, Studio, Forum, Gateway, dan Town Hall menggambarkan ruang dalam ekosistem Distrik Berisik.</p>
+      </Section>
       <Section title={copy("Mengapa kami hadir")}><ContentGrid items={mapCopy(purpose, copy)} /></Section>
+      <div className='db-actions'><ActionButton href='/people' label='Meet our people' /></div>
       <JoinCallout />
     </>
   )
@@ -190,6 +154,10 @@ function ManifestoPage() {
     <>
       <PageHeader label={copy("Manifesto")} title={copy(manifestoTitle)} description={copy(MISSION)} parent={{ label: 'About', href: '/about' }} />
       <Section title={copy(VALUES)}><ContentGrid items={mapCopy(values, copy)} /></Section>
+      <Section title='The world is already loud. Make your voice matter.' stacked>
+        <p className='db-prose'>Dunia tidak kekurangan informasi. Yang kita butuhkan adalah orang-orang yang mampu membuat informasi lebih bermakna. Distrik Berisik hadir untuk menjembatani kreativitas, integritas jurnalistik, dan dampak sosial.</p>
+        <p className='db-prose'>Empowering Creators. Advancing Journalism. Building a Healthier Information Ecosystem.</p>
+      </Section>
       <Section title={copy("Manifesto Distrik Berisik")}>
         <div className='db-prose'>
           <p>{copy("Semua orang berhak mendapatkan informasi yang membantu mereka memahami dunia di sekitarnya. Kami berpijak pada realitas Indonesia, memeriksa apa yang kami ketahui, dan bergerak untuk kepentingan publik.")}</p>
@@ -223,7 +191,7 @@ function VoicePage() {
           })}
         </div>
       </Section>
-      <InkButton href={copy("/creator-network")} label={copy("Jelajahi jaringan")} icon='up-right' />
+      <ActionButton href={copy("/creator-network")} label={copy("Jelajahi jaringan")} icon='up-right' />
     </>
   )
 }
@@ -235,11 +203,20 @@ function AlliancePage() {
       <PageHeader label={copy("Alliance")} title={copy(allianceTitle)} description={copy("Jejaring profesional bagi kreator, jurnalis, dan organisasi media yang ingin belajar, terhubung, dan berkarya bersama.")} />
       <Section title={copy("Three Worlds. One Mission.")}><ContentGrid items={mapCopy(segments, copy)} /></Section>
       <EditorialPhoto slot='alliance-fieldwork' />
+      <Section title='Independent voices. Collective strength.' stacked>
+        <p className='db-prose'>Individu yang bekerja independen tidak harus berkembang sendirian. Aliansi DB menjadi ruang berbagi pengetahuan, saling menguatkan, dan membuka kolaborasi.</p>
+        <p className='db-prose'>INCA adalah identitas aliansi kreator yang sebelumnya telah dikembangkan.</p>
+        <ul className='db-bullets'><li>Creator relations &amp; peer network</li><li>Editorial guidance &amp; learning spaces</li><li>Knowledge and collaboration opportunities</li><li>A shared culture of public responsibility</li></ul>
+        <details className='db-quiz-reference'><summary>Catatan Alliance</summary>
+          <p>Creator, Journalist, dan Media. Tiga jalur untuk belajar dan berkembang bersama. Setiap aplikasi ditinjau oleh tim.</p>
+        </details>
+      </Section>
+      <Section title='Temukan jalurmu'><Suspense fallback={null}><AudienceLinks /></Suspense></Section>
       <Section title={copy("Enam manfaat keanggotaan")}><ContentGrid items={mapCopy(benefits, copy)} /></Section>
       <Section title={copy("Keanggotaan individu dan institusi")}>
         <p className='db-prose'>{copy("Kreator dan jurnalis dapat mengajukan keanggotaan individu. Organisasi media dapat mengajukan keanggotaan institusi. Tim meninjau setiap aplikasi.")}</p>
         <div className='db-actions'>
-          <InkButton href={findPath.path} label={copy(findPath.title)} />
+          <ActionButton href={findPath.path} label={copy(findPath.title)} />
           <a className='db-text-link' href={copy("/creator-network")}>{copy("Jelajahi direktori kreator INCN")}</a>
         </div>
       </Section>
@@ -262,8 +239,8 @@ function AllianceSegment({ segment }: { segment: (typeof segments)[number] }) {
       </Section>
       <Section title={copy("Langkah berikutnya")}>
         <div className='db-actions'>
-          <InkButton href={pathForSegment(segment.title)} label={copy(findPath.title)} />
-          <InkButton href={resolveCmsRoute(snapshot, segment.program) ? segment.program : '/programs'} label={copy("Lihat program terkait")} />
+          <ActionButton href={pathForSegment(segment.title)} label={copy(findPath.title)} />
+          <ActionButton href={resolveCmsRoute(snapshot, segment.program) ? segment.program : '/programs'} label={copy("Lihat program terkait")} />
           {segment.tool !== sessionPath && <a className='db-text-link' href={segment.tool}>{copy(pageMetadata.find(page => page.path === segment.tool)?.title ?? 'Lihat panduan terkait')}</a>}
           <a className='db-text-link' href={joinPath}>{copy("Siapkan aplikasi Alliance")}</a>
           <a className='db-text-link' href={sessionPath}>{copy("Siapkan permintaan sesi")}</a>
@@ -288,7 +265,7 @@ function SessionPage() {
           <p>{contact.sessionRequestUrl ? copy("Tim meninjau permintaan yang masuk melalui kanal resmi.") : copy("Kanal permintaan, jadwal, dan perkiraan waktu tanggapan menunggu konfirmasi.")}</p>
           <p>{copy("Alur yang direncanakan mencakup pengajuan dengan persetujuan data, tanda terima, peninjauan, penjadwalan jika tersedia, dan tindak lanjut roadmap 30–90 hari.")}</p>
         </div>
-        <InkButton href={findPath.path} label={copy(findPath.title)} />
+        <ActionButton href={findPath.path} label={copy(findPath.title)} />
       </Section>
     </>
   )
@@ -300,6 +277,8 @@ function ProgramsPage() {
   return (
     <>
       <PageHeader label={copy("Programs")} title={copy(programsTitle)} description={copy(POSITIONING)} />
+      <Section title='Program pilihan'><Suspense fallback={null}><ProgramHighlights /></Suspense></Section>
+      <Section title='Buku program' id='books'><Suspense fallback={null}><ProgramBooks /></Suspense></Section>
       <Section title={copy("Direktori program")}>
         <div className='db-grid'>
           {programs.filter(program => program.slug !== 'fellowship').map(program => (
@@ -307,7 +286,7 @@ function ProgramsPage() {
               <p className='db-kicker'>{program.short}</p>
               <h3>{program.title}</h3>
               <p>{program.summary}</p>
-              <InkButton href={copy("/programs/") + program.slug} label={program.inDevelopment ? copy("Lihat status") : copy("Lihat program")} icon='up-right' />
+              <ActionButton href={copy("/programs/") + program.slug} label={program.inDevelopment ? copy("Lihat status") : copy("Lihat program")} icon='up-right' />
               {!program.inDevelopment && <a className='db-text-link' href={findPath.path}>{copy("Explore your fit")}</a>}
             </article>
           ))}
@@ -353,7 +332,7 @@ function ProgramDetail({ program }: { program: ReturnType<typeof usePrograms>[nu
         <div className='db-prose'>
           <p>{program.applicationUrl ? copy("Gunakan kanal resmi pendaftaran untuk melihat ketentuan program.") : copy("Jadwal, persyaratan, mentor, mitra, biaya, pendanaan, dan kanal pendaftaran menunggu konfirmasi.")}</p>
           <div className='db-actions'>
-            <InkButton href={program.applicationUrl ?? '/contact'} label={program.applicationUrl ? copy("Daftar program") : copy("Tanya tentang program")} />
+            <ActionButton href={program.applicationUrl ?? '/contact'} label={program.applicationUrl ? copy("Daftar program") : copy("Tanya tentang program")} />
             <a className='db-text-link' href={findPath.path}>{copy("Explore your fit")}</a>
             <a className='db-text-link' href={copy("/programs")}>{copy("Kembali ke program")}</a>
           </div>
@@ -367,10 +346,13 @@ const toolsParent = { label: 'Tools', href: '/tools' }
 
 function ToolsPage() {
   const copy = useCopy("Tools")
+  const role = useCms().preview ? null : new URLSearchParams(window.location.search).get('role')
+  const initialRole = role === 'Creator' || role === 'Journalist' || role === 'Media' ? role : ''
   return (
     <>
       <PageHeader label={copy("Tools for Better Journalism")} title={copy(toolsTitle)} description={copy("Panduan untuk membuat informasi yang kredibel, bermakna, dan bertanggung jawab di platform Anda.")} />
       <Section title={copy("Panduan praktik")}><ContentGrid items={mapCopy(toolsOverview, copy)} className='db-editorial-tool-grid' /></Section>
+      <Section title='Coba cepat' id='tools-preview'><Suspense fallback={null}><ToolPreviews initialRole={initialRole} /></Suspense></Section>
       <Section title={copy("Research Kit dan Editorial Support")}>
         <ContentGrid items={[
           { title: 'Research Kit', description: 'Rencana kumpulan templat riset, panduan wawancara, penelusuran sumber, verifikasi, dan koreksi. Templat unduhan belum tersedia.' },
@@ -413,7 +395,7 @@ function FindPathPage() {
           </div>
         </Section>
         <Section title={copy("Empat jenis sesi")}><ContentGrid items={mapCopy(sessions, copy)} /></Section>
-        <InkButton href={sessionPath} label={copy("Lihat informasi sesi")} />
+        <ActionButton href={sessionPath} label={copy("Lihat informasi sesi")} />
       </details>
     </>
   )
@@ -435,7 +417,7 @@ function CreatorDnaPage() {
         </Section>
         <Section title={copy("Tiga kecenderungan berkarya")}>
           <ContentGrid items={roles.map(role => ({ title: copy(role.name), description: copy(role.tagline) + ' ' + copy(role.description) }))} />
-          <InkButton href={copy("/find-your-voice")} label={copy("Pelajari tiga peran")} />
+          <ActionButton href={copy("/find-your-voice")} label={copy("Pelajari tiga peran")} />
         </Section>
       </details>
     </>
@@ -468,7 +450,7 @@ function DietPage() {
           <p><strong>{copy("Hari per tahun")}</strong>{copy(" = jam per tahun ÷ 24.")}</p>
           <p>{copy("Estimasi dibulatkan ke jam terdekat dan satu angka desimal untuk hari.")}</p>
         </div>
-        <InkButton href={copy("/research/beyond-attention")} label={copy("Baca Beyond Attention")} />
+        <ActionButton href={copy("/research/beyond-attention")} label={copy("Baca Beyond Attention")} />
       </Section>
     </>
   )
@@ -494,11 +476,11 @@ function ResearchPage({ detail }: { detail: boolean }) {
             <a className='db-text-link' href={copy("/insights")}>{copy("Jelajahi Insights")}</a>
           </Section>
         </>
-      ) : <InkButton href={copy("/research/beyond-attention")} label={copy("Jelajahi Beyond Attention")} />}
+      ) : <ActionButton href={copy("/research/beyond-attention")} label={copy("Jelajahi Beyond Attention")} />}
       <EditorialCollection collection='publications' title={copy('Publikasi riset')} />
       <Section title={copy("Information Diet")}>
         <p className='db-prose'>{copy("Mulai dengan memperkirakan berapa banyak waktu yang Anda habiskan untuk mengonsumsi informasi.")}</p>
-        <InkButton href={copy("/tools/information-diet")} label={copy("Coba Information Diet")} />
+        <ActionButton href={copy("/tools/information-diet")} label={copy("Coba Information Diet")} />
       </Section>
     </>
   )
@@ -509,8 +491,11 @@ function InsightsPage() {
   const { snapshot } = useCms()
   return (
     <>
-      <PageHeader label={copy("Editorial")} title={copy(insightsTitle)} description={copy("Stay Critical. Jelajahi dunia media, praktik jurnalistik, dan masyarakat digital.")} />
-      <EditorialCollection collection='articles' title={copy('Artikel terbaru')} filters />
+      <PageHeader label={copy("Editorial")} title={districtPages.newstrict.title} description={districtPages.newstrict.description} />
+      <p className='db-prose'>News with context. Questions with consequence.</p>
+      {visibleEntries(snapshot, 'articles').length > 0
+        ? <EditorialCollection collection='articles' title={copy('Artikel terbaru')} filters />
+        : <Section title='Konsep artikel' stacked><Suspense fallback={null}><NewstrictPreviews /></Suspense></Section>}
       <EditorialCollection collection='opportunities' title={copy('Peluang')} />
       <Section title={copy("Pratinjau editorial")}>
         <p className='db-prose'>{copy("Judul di bawah menggambarkan cakupan setiap rubrik. Naskah terbit akan dilengkapi penulis, tanggal, sumber, dan riwayat koreksi bila tersedia.")}</p>
@@ -526,8 +511,10 @@ function InsightsPage() {
           ))}
         </div>
       </Section>
-      <Section title={copy("Format editorial yang direncanakan")}><ContentGrid items={mapCopy(editorialFormats, copy)} /></Section>
-      <Section title={copy("Independensi editorial")}>
+      <Section title={copy("Format editorial yang direncanakan")} stacked>
+        <ContentGrid items={mapCopy(editorialFormats, copy)} />
+      </Section>
+      <Section title={copy("Independensi editorial")} stacked>
         <p className='db-prose'>{copy("Keputusan editorial mengikuti kepentingan publik. Informasi tentang dukungan donor dan mitra dicantumkan sesuai relevansinya.")}</p>
       </Section>
     </>
@@ -545,7 +532,7 @@ function SupportPage({ item }: { item?: (typeof supportRoutes)[number] }) {
         </Section>
         <Section title={copy("Langkah berikutnya")}>
           <p className='db-prose'>{copy(item.status)}{copy(" Di halaman kontak, Anda dapat menyiapkan dan mengunduh draf pesan.")}</p>
-          <InkButton href={copy("/contact")} label={copy("Siapkan draf kontak")} />
+          <ActionButton href={copy("/contact")} label={copy("Siapkan draf kontak")} />
         </Section>
       </>
     )
@@ -562,36 +549,16 @@ function SupportPage({ item }: { item?: (typeof supportRoutes)[number] }) {
   )
 }
 
-function CreatorFolder({ creator }: { creator: Creator }) {
+function CreatorDirectoryEntry({ creator }: { creator: Creator }) {
   const copy = useCopy('Direktori Kreator')
-  const ref = useRef<HTMLElement>(null)
-  const [width, setWidth] = useState(260)
   const title = creator.name ?? copy('Profil ') + copy(creator.role)
-
-  useEffect(() => {
-    const card = ref.current
-    if (!card) return
-
-    const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.min(340, Math.floor(entry.contentRect.width)))
-    })
-    observer.observe(card)
-    return () => observer.disconnect()
-  }, [])
-
   return (
-    <article className='db-creator-folder' ref={ref}>
-      <GlassFolder
-        label={title}
-        meta={creator.name ? copy(creator.role) : copy('Data menyusul')}
-        width={width}
-        art={folderArt[creator.role]}
-        image={creator.photo?.src}
-        tone={creator.role === 'Commentator' ? 'dark' : 'light'}
-        action='none'
-        files={[{ name: copy('Lihat profil'), meta: copy(creator.role), href: '/creator-network/' + creator.slug }]}
-      />
-      <p>{creator.location ?? copy('Lokasi menyusul')} · {creator.field ?? copy('Bidang menyusul')}</p>
+    <article className='db-creator-entry'>
+      {creator.photo && <EditorialPhoto slot='creator-portrait' photo={creator.photo} />}
+      <div>
+        <h3><a className='db-text-link' href={'/creator-network/' + creator.slug}>{title}</a></h3>
+        <p>{copy(creator.role)}, {creator.location ?? copy('Lokasi menyusul')}, {creator.field ?? copy('Bidang menyusul')}</p>
+      </div>
     </article>
   )
 }
@@ -612,7 +579,7 @@ function NetworkPage() {
       <PageHeader label={copy("Indonesia News Creator Network")} title={copy(SOLIDARITY)} description={copy("Temukan kreator informasi dari berbagai bidang dan wilayah Indonesia. Profil berlabel “Data menyusul” menunggu informasi resmi.")} />
       <Section title={copy("Direktori kreator")}>
         <div className='db-filters'>
-          <label className='db-field'>{copy("Cari kreator")}<input type='search' placeholder={copy("Nama, wilayah, atau bidang")} value={query} onChange={event => setQuery(event.target.value)} />
+          <label className='db-field'>{copy("Cari kreator")}<Input type='search' placeholder={copy("Nama, wilayah, atau bidang")} value={query} onChange={event => setQuery(event.target.value)} />
           </label>
           <div className='db-filter-options' role='group' aria-label={copy("Kategori kreator")}>
             {(['All', ...roles.map(item => item.name)] as const).map(category => (
@@ -625,7 +592,7 @@ function NetworkPage() {
         <p className='db-status' role='status' data-state={shown.length ? undefined : 'empty'}>{shown.length ? shown.length + copy(' profil ditampilkan.') : copy("Belum ada profil yang cocok.")}</p>
         {shown.length > 0 && (
           <div className='db-grid'>
-            {shown.map(creator => <CreatorFolder key={creator.slug} creator={creator} />)}
+            {shown.map(creator => <CreatorDirectoryEntry key={creator.slug} creator={creator} />)}
           </div>
         )}
       </Section>
@@ -651,7 +618,7 @@ function CreatorProfile({ creator }: { creator: Creator }) {
           </dl>
         </div>
       </Section>
-      <InkButton href={copy("/creator-network")} label={copy("Kembali ke direktori")} />
+      <ActionButton href={copy("/creator-network")} label={copy("Kembali ke direktori")} />
     </>
   )
 }
@@ -675,9 +642,9 @@ function ContactDraftForm() {
   return (
     <form onSubmit={downloadDraft} className='db-form' aria-label={title}>
       <p>{copy("Formulir ini mengunduh draf ke perangkat Anda. Pengiriman menunggu kanal resmi.")}</p>
-      <label className='db-field'>{copy("Nama")}<input name='Nama' autoComplete='name' required maxLength={120} />
+      <label className='db-field'>{copy("Nama")}<Input name='Nama' autoComplete='name' required maxLength={120} />
       </label>
-      <label className='db-field'>{copy("Email")}<input name='Email' type='email' autoComplete='email' required maxLength={254} />
+      <label className='db-field'>{copy("Email")}<Input name='Email' type='email' autoComplete='email' required maxLength={254} />
       </label>
       <label className='db-field'>{copy("Topik")}<select name='Topik' defaultValue='Umum'>
           {['Umum', 'Kemitraan', 'Kolaborasi', 'Informasi program'].map(topic => <option key={topic} value={topic}>{copy(topic)}</option>)}
@@ -685,7 +652,7 @@ function ContactDraftForm() {
       </label>
       <label className='db-field'>{copy("Pesan")}<textarea name='Pesan' rows={5} required maxLength={2000} />
       </label>
-      <div><InkButton label={copy("Unduh draf")} type='submit' /></div>
+      <div><ActionButton label={copy("Unduh draf")} type='submit' /></div>
       <p role='status'>{status}</p>
     </form>
   )
@@ -697,6 +664,7 @@ function JoinPage() {
   return (
     <>
       <PageHeader label={copy("Join Us")} title={copy("Join the Alliance")} description={copy("Siapkan aplikasi keanggotaan individu sebagai kreator atau jurnalis, atau keanggotaan institusi untuk organisasi media.")} parent={{ label: 'Alliance', href: '/alliance' }} />
+      <Suspense fallback={null}><JoinPreview title='Coba simulasi bergabung' /></Suspense>
       <Section title={copy("Proses pendaftaran")}>
         <div className='db-prose'>
           <ol className='db-reading-list'>
@@ -714,7 +682,8 @@ function JoinPage() {
 
 function ContactPage() {
   const copy = useCopy("Contact")
-  const { snapshot: { contact } } = useCms()
+  const { snapshot } = useCms()
+  const contact = publicContact(snapshot.contact)
   return (
     <>
       <PageHeader label={copy("Contact")} title={copy("Mari terhubung.")} description={copy("Hubungi Distrik Berisik untuk pertanyaan umum, kemitraan, atau peluang kolaborasi.")} />
@@ -737,41 +706,23 @@ function ContactPage() {
       <Section title={copy("Formulir kontak")}><ContactDraftForm /></Section>
       <Section title={copy("Media sosial")}>
         {contact.social.length ? (
-          <ul className='db-link-list'>{contact.social.map(link => <li key={link.path}><a href={link.path}>{link.label}</a></li>)}</ul>
+          <ul className='flex list-none flex-wrap gap-2'>
+            {contact.social.map(({ path, label }) => (
+              <li key={path}>
+                <a href={path} aria-label={label} title={label}
+                  className='inline-flex size-11 items-center justify-center rounded-md border border-border text-primary hover:bg-accent'>
+                  <SocialIcon href={path} size={24} />
+                </a>
+              </li>
+            ))}
+          </ul>
         ) : <p>{copy("Tautan akun resmi menyusul.")}</p>}
       </Section>
     </>
   )
 }
 
-function Footer({ path }: { path: string }) {
-  const copy = useCopy("Footer")
-  const { snapshot } = useCms()
-  return (
-    <footer className='db-footer db-editorial'>
-      <div className='db-container'>
-        <div className='db-footer-top'>
-          <div>
-            <a href='/' className='db-footer-brand'>{copy(BRAND)}</a>
-            <p>{copy(HERO)}</p>
-          </div>
-          <nav aria-label={copy("Footer")}>
-            <ul className='db-link-list'>
-              {snapshot.footer.map(item => (
-                <li key={item.path}>
-                  <a href={item.path} aria-current={path === item.path ? 'page' : item.path !== '/' && path.startsWith(item.path + '/') ? 'location' : undefined}>
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-        <p className='db-footer-values'>{copy(FOOTER_MOTTO)}</p>
-      </div>
-    </footer>
-  )
-}
+const DistrictPageContent = lazy(() => import('@/components/district-sections').then(module => ({ default: module.DistrictPageContent })))
 
 function Interior({ path }: { path: string }) {
   const copy = useCopy("Umum")
@@ -779,7 +730,18 @@ function Interior({ path }: { path: string }) {
   const { snapshot } = useCms()
   const programs = usePrograms()
   const creators = useCreators()
+  const districtPage = Object.values(districtPages).find(page => page.path === path)
   switch (path) {
+    case '/ecosystem':
+    case '/legacy':
+    case '/people':
+    case '/100-voices':
+      return districtPage && <>
+        <PageHeader label={districtPage.title} title={districtPage.title} description={districtPage.description} />
+        <div className='db-section'>
+          <Suspense fallback={null}><DistrictPageContent path={path} /></Suspense>
+        </div>
+      </>
     case '/about': return <AboutPage />
     case '/about/manifesto': return <ManifestoPage />
     case '/find-your-voice': return <VoicePage />
@@ -800,7 +762,7 @@ function Interior({ path }: { path: string }) {
     )
     case '/research': return <ResearchPage detail={false} />
     case '/research/beyond-attention': return <ResearchPage detail />
-    case '/insights': return <InsightsPage />
+    case '/newstrict': return <InsightsPage />
     case '/support': return <SupportPage />
     case '/creator-network': return <NetworkPage />
     case '/contact': return <ContactPage />
@@ -828,6 +790,13 @@ function Interior({ path }: { path: string }) {
   }
 }
 
+const ProgramBooks = lazy(() => import('./components/program-books'))
+const ProgramHighlights = lazy(() => import('./components/district-sections').then(module => ({ default: module.FeaturedPrograms })))
+const ToolPreviews = lazy(() => import('./components/district-sections').then(module => ({ default: module.ToolPreviews })))
+const NewstrictPreviews = lazy(() => import('./components/district-sections').then(module => ({ default: module.NewstrictPreviews })))
+const AudienceLinks = lazy(() => import('./components/district-sections').then(module => ({ default: module.AudienceLinks })))
+const JoinPreview = lazy(() => import('./components/district-sections').then(module => ({ default: module.JoinPreview })))
+
 function SiteView({ path }: { path: string }) {
   const { snapshot, preview } = useCms()
   const navigation = useCmsNavigation(path)
@@ -840,14 +809,16 @@ function SiteView({ path }: { path: string }) {
     document.querySelector('meta[name="description"]')?.setAttribute('content', metadata?.seo.description || metadata?.description || missingPage.description)
   }, [brand, metadata, path, preview])
 
+  const menus = publicMenus(snapshot)
   return (
-    <div className='db-site' data-slot='elias'>
-      {path === '/' ? <Home><HomeOverview /></Home> : (
-        <Elias {...navigation} className='distrik-berisik db-editorial-shell'>
-          <main className='db-container db-main db-editorial'><Interior path={path} /></main>
-        </Elias>
-      )}
-      <Footer path={path} />
+    <div className='db-site'>
+      <a className='db-skip-link' href='#home'>Langsung ke isi</a>
+      <Masthead brand={brand} links={menus.navigation} current={path}
+        cta={{ path: navigation.navCta.href, label: navigation.navCta.label === 'Join Us' ? 'Join the District' : navigation.navCta.label }} />
+      <main id='home' tabIndex={-1} className={'db-container ' + (path === '/' ? 'db-directory-main' : 'db-main db-editorial')}>
+        {path === '/' ? <PublicHome brand={brand} /> : <Interior path={path} />}
+      </main>
+      <PublicFooter brand={brand} links={menus.footer} current={path} />
     </div>
   )
 }

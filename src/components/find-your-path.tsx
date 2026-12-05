@@ -2,7 +2,7 @@ import { useCms, useCopy } from '@/content/cms-context'
 import { resolveCmsRoute } from '@/content/cms'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { InkButton } from '@/components/ui/elias-author-hero'
+import { ActionButton } from '@/components/ui/action-button'
 import {
   emptyPathDraft, getPathQuestion, getPathResult, pathDraftStorageKey, pathQuestions, restorePathDraft, segments, sessionPath, updatePathAnswer
 } from '@/content/blueprint'
@@ -100,8 +100,8 @@ export default function FindYourPath() {
         </fieldset>
         {selected === null && <p className='db-muted'>{copy("Format dilewati. Anda masih bisa memilih format di atas.")}</p>}
         <div className='db-actions'>
-          {draft.step > 0 && <InkButton label={copy("Kembali")} onClick={goBack} />}
-          <InkButton type='submit' label={draft.step === pathQuestions.length - 1 ? copy("Lihat rekomendasi") : copy("Lanjutkan")} disabled={selected === undefined} />
+          {draft.step > 0 && <ActionButton label={copy("Kembali")} onClick={goBack} />}
+          <ActionButton type='submit' label={draft.step === pathQuestions.length - 1 ? copy("Lihat rekomendasi") : copy("Lanjutkan")} disabled={selected === undefined} />
         </div>
         {draft.step > 0 && (
           <div className='db-actions'>
@@ -130,15 +130,15 @@ export default function FindYourPath() {
         <p className='db-kicker'>{copy("Rekomendasi")}</p>
         <h3>{copy(recommendation.title)}</h3>
         <p>{copy(recommendation.description)}</p>
-        {recommendation.path !== sessionPath && <InkButton href={resolveCmsRoute(snapshot, recommendation.path) ? recommendation.path : '/programs'} label={copy(recommendation.label)} />}
+        {recommendation.path !== sessionPath && <ActionButton href={resolveCmsRoute(snapshot, recommendation.path) ? recommendation.path : '/programs'} label={copy(recommendation.label)} />}
       </div>
       <div className='db-quiz-result-block'>
         <h3>{copy(session.title)}</h3>
         <p>{copy(session.description)}{copy(" Bawa jawaban Anda untuk menyiapkan permintaan di halaman sesi.")}</p>
-        <InkButton href={sessionPath + copy("?from=find-your-path")} label={copy("Siapkan permintaan sesi")} />
+        <ActionButton href={sessionPath + copy("?from=find-your-path")} label={copy("Siapkan permintaan sesi")} />
       </div>
       <div className='db-actions'>
-        <InkButton label={copy("Simpan roadmap")} onClick={() => downloadTextFile(
+        <ActionButton label={copy("Simpan roadmap")} onClick={() => downloadTextFile(
           'roadmap-distrik-berisik.txt',
           [copy('Find Your Path · Distrik Berisik'), headingText, profile, ...roadmap.steps.map((step, index) => (index + 1) + '. ' + copy(step)),
             copy('Rekomendasi: ') + copy(recommendation.title), copy('Sesi: ') + copy(session.title)].join('\n')

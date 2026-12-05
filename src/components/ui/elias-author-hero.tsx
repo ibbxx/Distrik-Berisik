@@ -127,6 +127,11 @@ type Overrides< T > = { [K in keyof T]?: T[K] extends object ? Partial< T[K] > :
 export interface EliasProps {
   children?: ReactNode
   afterHero?: ReactNode
+  /** Use the existing page masthead and render the hero inside its main landmark. */
+  embedded?: boolean
+  /** Play the opening splash when the hero is embedded. */
+  showOpening?: boolean
+  booksOnly?: boolean
   /** Wordmark in the navbar and where it links. Default: empty */
   brand?: { name: string; href: string }
   /** Navbar links: the first group sits left of the wordmark, the second to its right. Default: none */
@@ -465,6 +470,7 @@ type MaskedWordProps = {
 
   // Last letter first when reversed, so a line can be set from the right
   reverse?: boolean
+  wholeWord?: boolean
 }
 
 /**
@@ -492,7 +498,7 @@ const measureKerning = (element: HTMLElement, text: string) => {
   })
 }
 
-const MaskedWord = ({ text, delay, from, reverse = false }: MaskedWordProps) => {
+const MaskedWord = ({ text, delay, from, reverse = false, wholeWord = false }: MaskedWordProps) => {
   // Context
   const { MOTION } = useElias()
 
@@ -507,10 +513,12 @@ const MaskedWord = ({ text, delay, from, reverse = false }: MaskedWordProps) => 
   const started = useIntroStarted()
 
   // Vars
-  const letters = [...text]
+  const parts = wholeWord ? [text] : [...text]
   const offset = from === 'below' ? '105%' : '-105%'
 
   useEffect(() => {
+    if (wholeWord) return
+
     let active = true
 
     document.fonts.ready.then(() => {
@@ -520,18 +528,18 @@ const MaskedWord = ({ text, delay, from, reverse = false }: MaskedWordProps) => 
     return () => {
       active = false
     }
-  }, [text])
+  }, [text, wholeWord])
 
   return (
     <span ref={wordRef} aria-hidden className='inline-block whitespace-nowrap'>
-      {letters.map((letter, index) => {
-        const order = reverse ? letters.length - 1 - index : index
+      {parts.map((part, index) => {
+        const order = reverse ? parts.length - 1 - index : index
 
         return (
           <span
-            key={`${letter}-${index}`}
+            key={`${part}-${index}`}
             className='ea-letter-mask inline-block'
-            style={kerning[index] ? { marginRight: `${kerning[index]}em` } : undefined}
+            style={!wholeWord && kerning[index] ? { marginRight: `${kerning[index]}em` } : undefined}
           >
             <m.span
               className='inline-block'
@@ -539,7 +547,7 @@ const MaskedWord = ({ text, delay, from, reverse = false }: MaskedWordProps) => 
               animate={started ? { transform: 'translateY(0%)' } : undefined}
               transition={reveal(reduceMotion, delay + order * MOTION.letterStagger, 1.05)}
             >
-              {letter}
+              {part}
             </m.span>
           </span>
         )
@@ -733,12 +741,19 @@ const InkSplash = ({ onOpen }: InkSplashProps) => {
 
     root.style.overflow = 'hidden'
     window.addEventListener('keydown', open)
+    // The overlay must release the page even if the browser stalls animation frames.
+    const deadline = SPLASH.fontTimeout + SPLASH.openAt + SPLASH.openDuration + 0.2
+    const fallback = window.setTimeout(() => {
+      open()
+      setDone(true)
+    }, deadline * 1000)
 
     return () => {
+      window.clearTimeout(fallback)
       root.style.overflow = previous
       window.removeEventListener('keydown', open)
     }
-  }, [done, open])
+  }, [done, open, SPLASH.fontTimeout, SPLASH.openAt, SPLASH.openDuration])
 
   if (done) return null
 
@@ -959,7 +974,7 @@ const WRITTEN = {
   shown: { opacity: 1, transform: 'translateY(0em)', clipPath: 'inset(-20% -5% -35% -5%)' }
 }
 
-const AuthorIntro = () => {
+const AuthorIntro = ({ embedded = false }: { embedded?: boolean }) => {
   // Hooks
   const { INTRO, MOTION } = useElias()
   const reduceMotion = useReduce()
@@ -968,12 +983,12 @@ const AuthorIntro = () => {
 
   // Vars
   const start = MOTION.delays.intro
-  const immediate = Boolean(INTRO.actions?.length) && !composition
-  const Headline = INTRO.actions?.length ? 'h1' : 'p'
+  const immediate = embedded || (Boolean(INTRO.actions?.length) && !composition)
+  const Headline = !embedded && INTRO.actions?.length ? 'h1' : 'p'
 
   return (
-    <div id='about' className='ea-intro'>
-      <m.p
+    <div id={embedded ? undefined : 'about'} className='ea-intro'>
+      {INTRO.roles.length > 0 && <m.p
         className='ea-intro-roles text-ea-ink font-medium uppercase'
         initial={immediate ? false : WRITTEN.hidden}
         animate={started || immediate ? WRITTEN.shown : undefined}
@@ -989,9 +1004,9 @@ const AuthorIntro = () => {
             <span>{role}</span>
           </Fragment>
         ))}
-      </m.p>
+      </m.p>}
 
-      <Headline className='ea-intro-headline text-ea-ink font-medium'>
+      {INTRO.headline.length > 0 && <Headline className='ea-intro-headline text-ea-ink font-medium'>
         {INTRO.headline.map((line, index) => (
           <m.span
             key={line}
@@ -1003,7 +1018,7 @@ const AuthorIntro = () => {
             {line}
           </m.span>
         ))}
-      </Headline>
+      </Headline>}
 
       {/* The rule is drawn left to right with a pen-stroke ease once the heading has landed */}
       <m.hr
@@ -1318,7 +1333,7 @@ const REST = { rotateY: -24, rotateX: 6 }
  * reader, the cover swings over to the chapter and the first page shows its opening. A second click closes it,
  * and the book slides away as the next one arrives, round and round.
  */
-const FeaturedBook = () => {
+const FeaturedBook = ({ embedded = false, id = 'books' }: { embedded?: boolean; id?: string }) => {
   // Context
   const { BOOK_CARD, BOOKS, MOTION, NAME } = useElias()
 
@@ -1373,9 +1388,10 @@ const FeaturedBook = () => {
 
   // Vars
   const [paused, setPaused] = useState(false)
+  const [focused, setFocused] = useState(false)
   const turnActive = finePointer && !reduceMotion
   const { delays } = MOTION
-  const book = BOOKS[index]
+  const book = BOOKS[index % BOOKS.length]
   const CoverArt = COVER_ART[book.art as keyof typeof COVER_ART]
 
   // The cover's colours, handed to the book's CSS so one set of styles draws every cover
@@ -1391,7 +1407,13 @@ const FeaturedBook = () => {
 
   const closeBook = () => {
     setOpen(false)
+    if (reduceMotion) springOpen.jump(0)
     openness.set(0)
+  }
+
+  const showNextBook = () => {
+    setCycled(true)
+    setIndex(current => (current + 1) % BOOKS.length)
   }
 
   // Escape closes the open book without moving on; the pending swap is cancelled if the card goes away
@@ -1416,6 +1438,10 @@ const FeaturedBook = () => {
   // Closed: opens the book. Open: closes it, and once the cover has shut the next book takes its place
   const handleClick = () => {
     peek.set(0)
+    if (swapRef.current !== null) {
+      window.clearTimeout(swapRef.current)
+      swapRef.current = null
+    }
 
     if (!open) {
       setOpen(true)
@@ -1429,16 +1455,12 @@ const FeaturedBook = () => {
 
     closeBook()
 
-    if (reduceMotion) springOpen.jump(0)
     if (BOOKS.length === 1) return
 
-    swapRef.current = window.setTimeout(
-      () => {
-        setCycled(true)
-        setIndex(current => (current + 1) % BOOKS.length)
-      },
-      reduceMotion ? 0 : 650
-    )
+    swapRef.current = window.setTimeout(() => {
+      swapRef.current = null
+      showNextBook()
+    }, reduceMotion ? 0 : 650)
   }
 
   /**
@@ -1446,7 +1468,7 @@ const FeaturedBook = () => {
    * screen or in a hidden tab the wait holds, and shownRef keeps how long the book had been shown
    */
   useEffect(() => {
-    if (BOOKS.length < 2 || !started || hovered || open || paused || reduceMotion || !onScreen) return
+    if (BOOKS.length < 2 || !started || hovered || focused || open || paused || reduceMotion || !onScreen) return
 
     const shown = shownRef.current?.index === index ? shownRef.current.ms : 0
     const begun = performance.now() - shown
@@ -1463,7 +1485,7 @@ const FeaturedBook = () => {
       shownRef.current = { index, ms: performance.now() - begun }
       window.clearTimeout(timer)
     }
-  }, [started, hovered, open, paused, reduceMotion, onScreen, index, BOOKS.length, MOTION.bookCycle])
+  }, [started, hovered, focused, open, paused, reduceMotion, onScreen, index, BOOKS.length, MOTION.bookCycle])
 
   // A hover or an open book starts the next wait from the beginning
   useEffect(() => {
@@ -1493,7 +1515,9 @@ const FeaturedBook = () => {
   }
 
   return (
-    <figure id='books' className='ea-book'>
+    <figure id={id} className='ea-book' onFocus={() => setFocused(true)} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+    }}>
       <m.button
         type='button'
         aria-expanded={open}
@@ -1571,14 +1595,14 @@ const FeaturedBook = () => {
       <figcaption className='ea-book-caption flex items-center gap-3'>
         <m.span
           className='ea-book-label text-ea-ink mr-auto text-[15px] font-medium whitespace-nowrap'
-          initial={{ opacity: 0, transform: 'translateX(-12px)' }}
+          initial={embedded ? false : { opacity: 0, transform: 'translateX(-12px)' }}
           animate={started ? { opacity: 1, transform: 'translateX(0px)' } : undefined}
           transition={reveal(reduceMotion, delays.book + 0.45, 0.8)}
         >
           <m.span
             key={index}
             className='block'
-            initial={{ opacity: 0, transform: 'translateY(6px)' }}
+            initial={embedded ? false : { opacity: 0, transform: 'translateY(6px)' }}
             animate={{ opacity: 1, transform: 'translateY(0px)' }}
           >
             {book.label}
@@ -1586,14 +1610,14 @@ const FeaturedBook = () => {
         </m.span>
         <m.span
           className='ea-book-topics text-ea-muted text-[13px] whitespace-nowrap'
-          initial={{ opacity: 0 }}
+          initial={embedded ? false : { opacity: 0 }}
           animate={started ? { opacity: 1 } : undefined}
           transition={reveal(reduceMotion, delays.book + 0.6, 0.8)}
         >
           <m.span
             key={index}
             className='block'
-            initial={{ opacity: 0, transform: 'translateY(6px)' }}
+            initial={embedded ? false : { opacity: 0, transform: 'translateY(6px)' }}
             animate={{ opacity: 1, transform: 'translateY(0px)' }}
           >
             {book.topics.map((topic, position) => (
@@ -1610,9 +1634,9 @@ const FeaturedBook = () => {
         </m.span>
         <m.a
           href={book.href ?? BOOK_CARD.href}
-          aria-label={`Read about ${book.title}`}
+          aria-label={`${embedded ? 'Lihat' : 'Read about'} ${book.title}`}
           className='ea-book-arrow relative shrink-0 rounded-full after:absolute after:-inset-2'
-          initial={{ transform: 'scale(0) rotate(-90deg)' }}
+          initial={embedded ? false : { transform: 'scale(0) rotate(-90deg)' }}
           animate={started ? { transform: 'scale(1) rotate(0deg)' } : undefined}
           transition={reveal(reduceMotion, delays.book + 0.7, 0.7)}
         >
@@ -1623,10 +1647,21 @@ const FeaturedBook = () => {
           </span>
         </m.a>
       </figcaption>
-      {BOOKS.length > 1 && !reduceMotion && (
-        <button className='db-book-pause' type='button' onClick={() => setPaused(value => !value)}>
-          {paused ? 'Lanjutkan carousel' : 'Jeda carousel'}
-        </button>
+      {BOOKS.length > 1 && (
+        <div className='flex flex-wrap gap-x-3'>
+          {!reduceMotion && <button className='db-book-pause' type='button' onClick={() => setPaused(value => !value)}>
+            {paused ? 'Lanjutkan carousel' : 'Jeda carousel'}
+          </button>}
+          <button className='db-book-pause' type='button' onClick={() => {
+            if (swapRef.current !== null) {
+              window.clearTimeout(swapRef.current)
+              swapRef.current = null
+            }
+            peek.set(0)
+            closeBook()
+            showNextBook()
+          }}>{embedded ? 'Program berikutnya' : 'Next book'}</button>
+        </div>
       )}
     </figure>
   )
@@ -1651,12 +1686,13 @@ const SPOT_SPRING = { stiffness: 380, damping: 36, mass: 0.6 }
  * the name drift apart for depth, and an ink spotlight follows the cursor: inside it the name and portrait are
  * swapped for outlined type and an ink-and-orange duotone, like a light passed over a printer's proof.
  */
-const HeroSection = () => {
+const HeroSection = ({ embedded, showOpening }: { embedded: boolean; showOpening: boolean }) => {
   // Context
-  const { BOOKS, IMAGES, INTRO, LETTER: letter, MOTION, NAME, REDUCED } = useElias()
+  const { BOOKS, IMAGES, INTRO, LETTER: letter, MOTION, NAME, REDUCED, SOCIAL_LINKS } = useElias()
 
   // States
   const [opened, setOpened] = useState(false)
+  const [letterOpen, setLetterOpen] = useState(false)
   const [spotReady, setSpotReady] = useState(false)
   const [onScreen, setOnScreen] = useState(true)
 
@@ -1696,16 +1732,16 @@ const HeroSection = () => {
 
   // Vars
   const { delays, spotlight } = MOTION
-  const depthActive = finePointer && !reduceMotion
+  const depthActive = !embedded && finePointer && !reduceMotion
   const spotActive = depthActive && composition && spotReady
 
   // The entrance waits for the splash to open, or plays at once when the visitor asks for reduced motion
-  const showSplash = !prefersReduced && (wideAtLoad || !INTRO.actions?.length)
+  const showSplash = !prefersReduced && (embedded ? showOpening : wideAtLoad || !INTRO.actions?.length)
   const started = opened || !showSplash
-  const NameHeading = INTRO.actions?.length ? 'div' : 'h1'
+  const NameHeading = !embedded && INTRO.actions?.length ? 'div' : 'h1'
 
   // The custom cursor replaces the system one only with a mouse, and never under reduced motion
-  const cursorActive = finePointer && !prefersReduced
+  const cursorActive = !embedded && finePointer && !prefersReduced
 
   // CSS variables the layer masks read; Motion writes them without re-rendering, though its types omit them
   const spotStyle = { '--ea-spot-x': spotXVar, '--ea-spot-y': spotYVar, '--ea-spot-r': spotRadiusVar } as MotionStyle
@@ -1782,7 +1818,7 @@ const HeroSection = () => {
   return (
     <section
       ref={sectionRef}
-      id='top'
+      id={embedded ? undefined : 'top'}
       aria-label={`${NAME.first} ${NAME.last}`}
       className={cn('ea-hero bg-ea-page text-ea-ink font-ea-sans relative', cursorActive && 'ea-has-cursor')}
       onPointerMove={handlePointerMove}
@@ -1793,22 +1829,22 @@ const HeroSection = () => {
       {showSplash && <InkSplash onOpen={handleSplashOpen} />}
 
       <IntroContext.Provider value={started}>
-        <HeroNavbar />
+        {!embedded && <HeroNavbar />}
 
         <div className='ea-wrap ea-stage'>
           <m.div ref={canvasRef} className='ea-canvas' style={spotStyle}>
-            <AuthorIntro />
+            <AuthorIntro embedded={embedded} />
             <div className='ea-figure'>
               <div className='ea-layer ea-layer-name ea-layer-base'>
-                <NameHeading className='ea-name font-ea-display font-black uppercase' aria-hidden={INTRO.actions?.length ? true : undefined}>
+                <NameHeading className='ea-name font-ea-display font-black uppercase' aria-hidden={NameHeading === 'div' ? true : undefined}>
                   <span className='sr-only'>{`${NAME.first} ${NAME.last}`}</span>
 
                   {/* ELIAS is set letter by letter from below; MONROE drops in from above, right to left */}
                   <m.span className='ea-name-first text-ea-accent' style={{ x: firstX, y: firstY }}>
-                    <MaskedWord text={NAME.first} delay={delays.first} from='below' />
+                    <MaskedWord text={NAME.first} delay={delays.first} from='below' wholeWord={embedded} />
                   </m.span>
                   <m.span className='ea-name-last text-ea-ink' style={{ x: lastX, y: lastY }}>
-                    <MaskedWord text={NAME.last} delay={delays.last} from='above' reverse />
+                    <MaskedWord text={NAME.last} delay={delays.last} from='above' reverse wholeWord={embedded} />
                   </m.span>
                 </NameHeading>
               </div>
@@ -1870,10 +1906,15 @@ const HeroSection = () => {
             </div>
 
             <OnScreenContext.Provider value={onScreen}>
-              {letter.messages.length > 0 && <TomorrowLetter />}
-              {BOOKS.length > 0 && <FeaturedBook key={JSON.stringify(BOOKS.map(book => book.title))} />}
+              {letter.messages.length > 0 && (embedded ? (
+                <details className='ea-letter-disclosure' onToggle={event => setLetterOpen(event.currentTarget.open)}>
+                  <summary>{letter.eyebrow}</summary>
+                  {letterOpen && <TomorrowLetter />}
+                </details>
+              ) : <TomorrowLetter />)}
+              {BOOKS.length > 0 && <FeaturedBook embedded={embedded} key={JSON.stringify(BOOKS.map(book => book.title))} />}
             </OnScreenContext.Provider>
-            <SocialLinks />
+            {(!embedded || SOCIAL_LINKS.length > 0) && <SocialLinks />}
           </m.div>
         </div>
       </IntroContext.Provider>
@@ -1889,7 +1930,8 @@ const FILL = { width: '100%' } as const
 
 const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the component */
 [data-slot='elias'],
-.ea-hero {
+.ea-hero,
+.db-elias-embed .ea-book-frame {
   --color-ea-page: #f6f4f0;
   --color-ea-accent: #ff4829;
   --color-ea-ink: #171412;
@@ -3008,11 +3050,8 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     width: calc(344 * var(--ea-u));
   }
 
-  .ea-book-frame {
+  .ea-hero:not(:where(.db-elias-embed *)) .ea-book-frame {
     border-radius: calc(12 * var(--ea-u));
-  }
-
-  .ea-book-frame {
     height: calc(200 * var(--ea-u));
     aspect-ratio: auto;
   }
@@ -3354,7 +3393,10 @@ const Elias = ({
   reducedMotion,
   className,
   children,
-  afterHero
+  afterHero,
+  embedded = false,
+  showOpening = false,
+  booksOnly = false
 }: EliasProps) => {
   const value: EliasContextValue = {
     BRAND: brand,
@@ -3383,20 +3425,26 @@ const Elias = ({
     REDUCED: reducedMotion
   }
 
+  const Root = embedded ? 'div' : 'main'
+
   return (
     <EliasContext.Provider value={value}>
       <LazyMotion features={domAnimation}>
         <style>{BLOCK_CSS}</style>
-        {children ? (
+        {booksOnly ? (
+          <div data-slot='elias' className={className}>
+            {books.length > 0 && <FeaturedBook embedded id='program-book-preview' />}
+          </div>
+        ) : children ? (
           <div data-slot='elias' className={cn('ea-hero db-interior bg-ea-page text-ea-ink font-ea-sans', className)} style={FILL}>
             <HeroNavbar />
             {children}
           </div>
         ) : (
-          <main data-slot='elias' className={cn('bg-ea-page', className)} style={FILL}>
-            <HeroSection />
+          <Root data-slot='elias' className={cn('bg-ea-page', className)} style={FILL}>
+            <HeroSection embedded={embedded} showOpening={showOpening} />
             {afterHero}
-          </main>
+          </Root>
         )}
       </LazyMotion>
     </EliasContext.Provider>

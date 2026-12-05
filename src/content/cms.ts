@@ -3,6 +3,7 @@ export type { CmsEntry, CmsSnapshot, MediaPlacement, MediaAsset, CmsBlock } from
 import { creators, normalizePath, overview, pageMetadata, programs, sitePages } from './site.ts'
 import { proposedProjects, rubrics } from './blueprint.ts'
 import { photoSlots } from './editorial.ts'
+import { districtHomeDestination, districtFooter, districtNavigation } from './district.ts'
 
 export const collections = {
   articles: 'Artikel Insights', rubrics: 'Rubrik', authors: 'Penulis', programs: 'Program',
@@ -29,7 +30,7 @@ export function newEntry(id: string, initialSlug = ''): CmsEntry {
 }
 
 export const entryBases = {
-  articles: '/insights/', publications: '/research/publikasi/', programs: '/programs/', creators: '/creator-network/'
+  articles: '/newstrict/', publications: '/research/publikasi/', programs: '/programs/', creators: '/creator-network/'
 } as const
 type RoutedCollection = keyof typeof entryBases
 export const routedCollections = Object.keys(entryBases) as RoutedCollection[]
@@ -41,9 +42,12 @@ const asSlug = (key: string) => key.toLowerCase().replace(/[^a-z0-9]+/g, '-').re
 
 export const seedCms: CmsSnapshot = {
   schemaVersion: 1, copy: {}, photos: {}, seo: {},
-  navigation: overview.map(item => ({ path: item.path, label: item.title })),
-  footer: sitePages.map(item => ({ path: item.path, label: item.title })),
-  contact: { email: '', partnershipEmail: '', registrationUrl: '', sessionRequestUrl: '', social: [] },
+  navigation: districtNavigation,
+  footer: districtFooter,
+  contact: {
+    email: 'berisikberdampak@gmail.com', partnershipEmail: '', registrationUrl: '', sessionRequestUrl: '',
+    social: [{ path: 'https://www.instagram.com/distrik_berisik/', label: 'Instagram' }]
+  },
   collections: {
     articles: [], publications: [], authors: [], opportunities: [], resources: [],
     programs: programs.map(program => ({
@@ -68,6 +72,35 @@ export const seedCms: CmsSnapshot = {
   }
 }
 
+export function publicContact(contact: CmsSnapshot['contact']): CmsSnapshot['contact'] {
+  const defaults = seedCms.contact
+  const defaultSocials = defaults.social.filter(item => !contact.social.some(link =>
+    link.path.replace(/\/$/, '') === item.path.replace(/\/$/, '')
+  ))
+  return { ...contact, email: contact.email || defaults.email, social: [...contact.social, ...defaultSocials] }
+}
+
+const oldNavigation = overview.map(item => ({ path: item.path, label: item.title }))
+const oldFooter = sitePages.map(item => ({ path: item.path, label: item.title }))
+
+export function publicMenus(snapshot: CmsSnapshot) {
+  function menu(configured: CmsSnapshot['navigation'], legacy: typeof oldNavigation, defaults: typeof districtNavigation) {
+    const unchanged = configured.length === legacy.length && configured.every((link, index) =>
+      link.path === legacy[index].path && link.label === legacy[index].label)
+    return (unchanged ? defaults : configured).map(link => {
+      const hash = link.path.startsWith('/#') ? link.path.slice(1) : link.path
+      if (hash.startsWith('#')) return { ...link, path: districtHomeDestination(hash) ?? '/' + hash }
+      const path = link.path.startsWith('/') ? normalizePath(link.path) : link.path
+      return { ...link, path }
+    })
+  }
+
+  return {
+    navigation: menu(snapshot.navigation, oldNavigation, districtNavigation),
+    footer: menu(snapshot.footer, oldFooter, districtFooter),
+  }
+}
+
 export function visibleEntries(snapshot: CmsSnapshot, collection: Collection) {
   return snapshot.collections[collection].filter(item => !item.archived)
 }
@@ -77,7 +110,7 @@ const fixedRoutes = pageMetadata.filter(page => !routedCollections.some(key => p
 export function resolveCmsRoute(snapshot: CmsSnapshot, pathname: string) {
   const path = normalizePath(pathname)
   const fixed = fixedRoutes.find(page => page.path === path)
-  if (fixed) return { ...fixed, seo: snapshot.seo[path] ?? emptySeo, language: 'id' as const }
+  if (fixed) return { ...fixed, seo: snapshot.seo[path] ?? (path === '/newstrict' ? snapshot.seo['/insights'] : undefined) ?? emptySeo, language: 'id' as const }
 
   for (const collection of routedCollections) {
     const entry = visibleEntries(snapshot, collection).find(item => entryBases[collection] + item.slug === path)
