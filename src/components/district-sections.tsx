@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { visibleEntries } from '@/content/cms'
-import { useCms } from '@/content/cms-context'
-import { districtPages, ecosystemPillars, featuredPrograms, legacyServices } from '@/content/district'
+import { resolveCmsRoute, visibleEntries } from '@/content/cms'
+import { getPathQuestion, getPathResult, qualityCriteria } from '@/content/blueprint'
+import { useCms, useCopy } from '@/content/cms-context'
+import { districtPages, ecosystemPillars, featuredPrograms, legacyIndependence, legacyServices } from '@/content/district'
+import AllianceIntake from './alliance-intake'
 import { Button } from './ui/button'
 import { PeopleContent, VoicesContent } from './district-people'
 
@@ -21,12 +23,13 @@ export function DistrictPageContent({ path }: { path: string }) {
 }
 
 export function EcosystemContent({ home = false }: { home?: boolean }) {
+  const copy = useCopy('Ekosistem')
   return <>
-    {home && <p className='db-prose'>{districtPages.ecosystem.description}</p>}
+    {home && <p className='db-prose'>{copy(districtPages.ecosystem.description)}</p>}
     <div className='db-grid db-copy-grid'>
       {ecosystemPillars.map(pillar => (
         <article key={pillar.title} className='db-copy-card'>
-          <h3><a className='db-text-link' href={pillar.path}>{pillar.title}</a></h3><p>{pillar.description}</p>
+          <h3><a className='db-text-link' href={pillar.path}>{copy(pillar.title)}</a></h3><p>{copy(pillar.description)}</p>
         </article>
       ))}
     </div>
@@ -35,17 +38,18 @@ export function EcosystemContent({ home = false }: { home?: boolean }) {
 }
 
 export function LegacyContent() {
+  const copy = useCopy('LEGACY')
   return <>
-    <h2>Stories have value. Impact takes work.</h2>
+    <h2>{copy('Stories have value. Impact takes work.')}</h2>
     <div className='db-grid db-copy-grid'>
       {legacyServices.map(item => (
         <article key={item.title} className='db-copy-card'>
-          <h3>{item.title}</h3><p>{item.description}</p>
+          <h3>{copy(item.title)}</h3><p>{copy(item.description)}</p>
           </article>
       ))}
     </div>
-    <p className='db-prose mt-4'>Kerja sama LEGACY mengikuti kebutuhan proyek. Keputusan editorial Newstrict berada di tangan tim redaksi.</p>
-    <div className='db-actions'><DistrictLink href='/contact'>Bicarakan kolaborasi</DistrictLink></div>
+    <p className='db-prose mt-4'>{copy(legacyIndependence)}</p>
+    <div className='db-legacy-intake'><AllianceIntake kind='support' topic='Kolaborasi LEGACY' /></div>
   </>
 }
 
@@ -61,17 +65,16 @@ export function FeaturedPrograms() {
 
   return <>
     <p className='db-prose'>From first story to the next big chapter. Belajar, bereksperimen, dan berkembang bersama.</p>
-    {active && <>
-      <div className='db-actions' role='group' aria-label='Pilih program'>
+    {active && <div className='db-program-index'>
+      <div className='db-program-options' role='group' aria-label='Pilih program'>
         {items.map(item => <Button key={item.slug} type='button' variant={item.slug === active.slug ? 'default' : 'outline'}
-          aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>{item.label}</Button>)}
+          aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>{item.label}<ArrowUpRight size={16} aria-hidden /></Button>)}
       </div>
-      <article className='db-card db-program-feature mt-4' aria-live='polite'>
+      <article className='db-card db-program-feature' aria-live='polite'>
         <h3>{active.entry.title}</h3><p>{active.entry.description}</p>
         <div className='db-actions'><DistrictLink href={'/programs/' + active.entry.slug}>{active.action}</DistrictLink></div>
       </article>
-    </>}
-    <div className='db-actions'><DistrictLink href='/programs'>Semua program</DistrictLink></div>
+    </div>}
   </>
 }
 
@@ -92,26 +95,16 @@ export function AudienceLinks() {
   </div>
 }
 
-const recommendations = [
-  { need: 'Learn', title: 'Academy / CJDP', description: 'Bangun fondasi verifikasi, riset, dan storytelling.', href: '/programs' },
-  { need: 'Connect', title: 'Alliance', description: 'Temukan jejaring profesional dan kesempatan saling belajar.', href: '/alliance' },
-  { need: 'Collaborate', title: 'Collaboration & LEGACY', description: 'Jelajahi kolaborasi editorial dan proyek bersama yang relevan.', href: '/legacy' },
-]
-
-const referenceChecks = [
-  'Klaim utama telah diverifikasi',
-  'Sumber jelas dan bisa dilacak',
-  'Konteks dan pihak terkait dipertimbangkan',
-  'Privasi serta martabat dihormati',
-  'Judul tidak melebih-lebihkan isi',
-]
-
 export function HomeTools({ role, need, onRole, onNeed }: {
   role: PathRole | ''; need: string; onRole: (role: PathRole) => void; onNeed: (need: string) => void
 }) {
+  const copy = useCopy('Quality Check')
   const [checked, setChecked] = useState<string[]>([])
-  const result = recommendations.find(item => item.need === need)
-  return <div className='db-grid'>
+  const pathCopy = useCopy('Find Your Path')
+  const { snapshot } = useCms()
+  const needs = role ? getPathQuestion(3, role)?.options ?? [] : []
+  const result = role && needs.includes(need) ? getPathResult([role, '', '', need]).recommendation : null
+  return <div className='db-tool-previews'>
     <article className='db-card'>
       <h3>Find Your Path</h3>
       <p>Pilih peran dan kebutuhanmu untuk menemukan langkah awal yang relevan.</p>
@@ -119,13 +112,13 @@ export function HomeTools({ role, need, onRole, onNeed }: {
         {pathRoles.map(item => <Button key={item.role} type='button' variant={role === item.role ? 'default' : 'outline'}
           aria-pressed={role === item.role} onClick={() => onRole(item.role)}>{item.role}</Button>)}
       </div>
-      <div className='db-actions' role='group' aria-label='Pilih kebutuhan'>
-        {recommendations.map(item => <Button key={item.need} type='button' variant={need === item.need ? 'default' : 'outline'}
-          aria-pressed={need === item.need} onClick={() => onNeed(item.need)}>{item.need}</Button>)}
-      </div>
+      {needs.length > 0 && <div className='db-actions' role='group' aria-label='Pilih kebutuhan'>
+        {needs.map(item => <Button key={item} type='button' variant={need === item ? 'default' : 'outline'}
+          aria-pressed={need === item} onClick={() => onNeed(item)}>{pathCopy(item)}</Button>)}
+      </div>}
       <div className='mt-4' aria-live='polite'>
-        {role && result ? <><p><strong>{role} × {result.need} · {result.title}</strong></p><p>{result.description}</p>
-          <div className='db-actions'><DistrictLink href={result.href}>Explore your next step</DistrictLink></div></> :
+        {result ? <><p><strong>{pathCopy(result.title)}</strong></p><p>{pathCopy(result.description)}</p>
+          {resolveCmsRoute(snapshot, result.path) && <div className='db-actions'><DistrictLink href={result.path}>{pathCopy(result.label)}</DistrictLink></div>}</> :
           <p>Pilih dua opsi untuk menampilkan rekomendasi jalur.</p>}
       </div>
       <div className='db-actions'><DistrictLink href='/tools/find-your-path'>Buka Find Your Path</DistrictLink></div>
@@ -134,13 +127,13 @@ export function HomeTools({ role, need, onRole, onNeed }: {
       <h3>Quality Check</h3><p>Checklist sederhana sebelum karya melewati meja editorial.</p>
       <fieldset className='my-3 grid gap-2'>
         <legend className='sr-only'>Pemeriksaan editorial</legend>
-        {referenceChecks.map(check => <label key={check} className='flex items-start gap-2'>
-          <input type='checkbox' className='mt-1' checked={checked.includes(check)} onChange={event => {
-            setChecked(event.currentTarget.checked ? [...checked, check] : checked.filter(item => item !== check))
-          }} />{check}
+        {qualityCriteria.map(check => <label key={check.title} className='flex items-start gap-2'>
+          <input type='checkbox' className='mt-1' checked={checked.includes(check.title)} onChange={event => {
+            setChecked(event.currentTarget.checked ? [...checked, check.title] : checked.filter(item => item !== check.title))
+          }} /><span><strong>{copy(check.title)}</strong> — {copy(check.description)}</span>
         </label>)}
       </fieldset>
-      <p role='status'>{checked.length} dari {referenceChecks.length} pemeriksaan selesai.{checked.length === referenceChecks.length && ' Karya masih memerlukan persetujuan editorial akhir.'}</p>
+      <p role='status'>{checked.length} dari {qualityCriteria.length} pemeriksaan selesai.{checked.length === qualityCriteria.length && ' Karya masih memerlukan persetujuan editorial akhir.'}</p>
       <div className='db-actions'>
         <Button variant='outline' type='button' onClick={() => setChecked([])}>Reset checklist</Button>
         <DistrictLink href='/tools/quality-check'>Buka Quality Check</DistrictLink>
@@ -152,5 +145,5 @@ export function HomeTools({ role, need, onRole, onNeed }: {
 export function ToolPreviews({ initialRole = '' }: { initialRole?: PathRole | '' }) {
   const [role, setRole] = useState<PathRole | ''>(initialRole)
   const [need, setNeed] = useState('')
-  return <HomeTools role={role} need={need} onRole={setRole} onNeed={setNeed} />
+  return <HomeTools role={role} need={need} onRole={value => { setRole(value); setNeed('') }} onNeed={setNeed} />
 }

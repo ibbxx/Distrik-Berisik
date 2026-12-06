@@ -4,7 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { intakeConsentVersion, postgresIntakeConsentVersion, validateIntake } from '../src/lib/alliance-intake.ts'
+import { intakeConsentVersion, liveIntakeConsentVersion, postgresIntakeConsentVersion, validateIntake } from '../src/lib/alliance-intake.ts'
+import { createIntakeMiddleware } from '../server/intake-http.ts'
+import { Readable } from 'node:stream'
 import { openIntakeStore } from '../server/intake-store.ts'
 
 const fields = { Nama: ' Contoh QA ', Email: 'qa@example.test', Segmen: 'Creator', Level: 'Growing' }
@@ -56,4 +58,28 @@ test('tanda terima konsisten saat retry dan antrean dapat ditinjau setelah dibuk
     store.close()
     rmSync(directory, { recursive: true, force: true })
   }
+})
+
+test('penerimaan dukungan live memeriksa origin, topik, dan persetujuan', async () => {
+  const submit = test.mock.fn(async () => ({ reference: randomUUID(), status: 'pending', created: true }))
+  const handler = createIntakeMiddleware({ submit }, 'live', 'https://district.test')
+  const body = {
+    kind: 'support', requestId: randomUUID(), consentVersion: liveIntakeConsentVersion,
+    fields: { Nama: 'Editor QA', Email: 'qa@example.test', Topik: 'Kemitraan', Catatan: 'Diskusi peluang kerja sama.' }
+  }
+  async function post(payload, origin = 'https://district.test') {
+    const request = Object.assign(Readable.from([Buffer.from(JSON.stringify(payload))]), {
+      url: '/api/alliance-intake', method: 'POST', headers: { origin, 'content-type': 'application/json' }
+    })
+    let code
+    await handler(request, { writeHead(status) { code = status }, end() {} }, assert.fail)
+    return code
+  }
+  assert.equal(await post(body, 'https://unrelated.test'), 403)
+  assert.equal(await post({ ...body, consentVersion: intakeConsentVersion }), 422)
+  assert.equal(await post({ ...body, fields: { ...body.fields, Topik: 'Lainnya' } }), 422)
+  assert.equal(await post({ ...body, fields: { ...body.fields, website: 'spam' } }), 422)
+  assert.equal(await post(body), 201)
+  assert.equal(submit.mock.calls.length, 1)
+  assert.equal(submit.mock.calls[0].arguments[0].data.topic, 'Kemitraan')
 })

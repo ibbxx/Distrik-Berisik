@@ -40,8 +40,10 @@ const localCms: Plugin = {
   apply: 'serve',
   async configureServer(server) {
     const { createCmsRuntime, createCmsRequestHandler } = await import('./server/cms-server.ts')
+    const { createIntakeRuntime } = await import('./server/intake-postgres.ts')
     const env = loadEnv(server.config.mode, server.config.envDir, [
-      'CMS_DATABASE_URL', 'SUPABASE_CMS_SECRET_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY'
+      'CMS_DATABASE_URL', 'SUPABASE_CMS_SECRET_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY',
+      'PUBLIC_INTAKE_ENABLED', 'DATABASE_URL', 'ALLIANCE_REVIEW_DATABASE_URL'
     ])
     let runtime: ReturnType<typeof createCmsRuntime> = {}
     try {
@@ -49,19 +51,21 @@ const localCms: Plugin = {
     } catch {
       server.config.logger.warn('CMS lokal belum aktif. Periksa koneksi Postgres dan konfigurasi Supabase di .env.')
     }
+    const intake = createIntakeRuntime(env)
     const protocol = server.config.server.https ? 'https://' : 'http://'
     const handle = await createCmsRequestHandler({
       ...runtime,
+      ...intake,
       origin: request => new URL(protocol + request.headers.host).origin,
       development: {
         template: () => readFile(join(server.config.root, 'index.html'), 'utf8'),
         transformHtml: (pathname, html) => server.transformIndexHtml(pathname, html)
       }
     })
-    server.httpServer?.once('close', () => { void runtime.store?.close() })
+    server.httpServer?.once('close', () => { void Promise.all([runtime.store?.close(), intake.intakeWriter?.close(), intake.intakeReview?.close()]) })
     server.middlewares.use((req, res, next) => {
       const path = req.url?.split('?')[0] ?? ''
-      const api = path.startsWith('/api/admin/')
+      const api = path.startsWith('/api/admin/') || (path === '/api/alliance-intake' && Boolean(runtime.store && intake.intakeWriter))
       const pageRequest = req.method === 'GET' || req.method === 'HEAD'
       const page = pageRequest && (path === '/admin' || path.startsWith('/admin/') || path === '/sitemap.xml' ||
         (req.headers.accept?.includes('text/html') && path.startsWith('/') && !path.startsWith('//') &&

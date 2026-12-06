@@ -11,10 +11,12 @@ import FindYourPath from '@/components/find-your-path'
 import CreatorDna from '@/components/creator-dna'
 import QualityCheck from '@/components/quality-check'
 import InformationDiet from '@/components/information-diet'
+import AllianceIntake from '@/components/alliance-intake'
+import { supportTopics } from '@/lib/alliance-intake'
 import EditorialPhoto from '@/components/editorial-photo'
 import { Masthead, PublicFooter } from '@/components/public-chrome'
 import { Input } from '@/components/ui/input'
-import { districtPages } from '@/content/district'
+import { districtCopyGroups, districtPages } from '@/content/district'
 import PublicHome from './demo'
 import { SocialIcon } from '@/components/ui/pushpin-tear-footer'
 import {
@@ -205,6 +207,17 @@ function AlliancePage() {
   return (
     <>
       <PageHeader label={copy("Alliance")} title={copy(allianceTitle)} description={copy("Jejaring profesional bagi kreator, jurnalis, dan organisasi media yang ingin belajar, terhubung, dan berkarya bersama.")} />
+      <div className='db-alliance-steps'>
+        <div><h2>Jalur keanggotaan</h2><div className='db-actions'>
+          <ActionButton href={joinPath} label='Informasi pendaftaran' />
+          <ActionButton href={findPath.path} label={copy(findPath.title)} />
+        </div></div>
+        <ol className='db-reading-list'>
+          <li>Kenali jalur kreator, jurnalis, atau organisasi media.</li>
+          <li>Hubungi tim untuk mengetahui cara mengajukan aplikasi.</li>
+          <li>Setiap aplikasi ditinjau sebelum keanggotaan diberikan.</li>
+        </ol>
+      </div>
       <Section title={copy("Three Worlds. One Mission.")}><ContentGrid items={mapCopy(segments, copy)} /></Section>
       <EditorialPhoto slot='alliance-fieldwork' />
       <Section title='Independent voices. Collective strength.' stacked>
@@ -262,8 +275,7 @@ function SessionPage() {
       <PageHeader label={copy("Alliance")} title={copy("Discovery Sessions")} description={copy("Kenali sesi yang sesuai dengan tahap perkembangan atau kebutuhan organisasi Anda.")} parent={{ label: 'Alliance', href: '/alliance' }} />
       <Section title={copy("Jenis sesi")}><ContentGrid items={mapCopy(sessions, copy)} /></Section>
       <Section title="Hubungi tim">
-        <ActionButton href={contact.sessionRequestUrl || '/contact'}
-          label={contact.sessionRequestUrl ? 'Ajukan permintaan sesi' : 'Tanya tentang sesi'} />
+        <AllianceIntake kind='session' officialUrl={contact.sessionRequestUrl} />
         <ActionButton href={findPath.path} label={copy(findPath.title)} />
       </Section>
     </>
@@ -511,7 +523,7 @@ function SupportPage({ item }: { item?: (typeof supportRoutes)[number] }) {
         </Section>
         <Section title={copy("Langkah berikutnya")}>
           <p className='db-prose'>{item.path === '/support/funding' ? 'Hubungi tim untuk membahas bentuk dukungan.' : copy(item.status)}</p>
-          <ActionButton href={copy("/contact")} label="Hubungi tim" />
+          <AllianceIntake kind='support' topic={supportTopics[supportRoutes.indexOf(item)]} />
         </Section>
       </>
     )
@@ -611,10 +623,9 @@ function JoinPage() {
       <Section title="Keanggotaan Alliance">
         <p className='db-prose'>Alliance mempertemukan kreator, jurnalis, dan organisasi media untuk berbagi pengetahuan dan membangun kolaborasi.</p>
         <div className='db-actions'>
-          <ActionButton href={contact.registrationUrl || '/contact'}
-            label={contact.registrationUrl ? 'Buka pendaftaran Alliance' : 'Tanya tentang keanggotaan'} />
           <a className='db-text-link' href='/alliance'>Baca manfaat keanggotaan</a>
         </div>
+        <AllianceIntake kind='application' officialUrl={contact.registrationUrl} />
       </Section>
     </>
   )
@@ -668,6 +679,7 @@ function Interior({ path }: { path: string }) {
   const { snapshot } = useCms()
   const programs = usePrograms()
   const creators = useCreators()
+  const districtCopy = useCopy(districtCopyGroups[path] ?? 'Umum')
   const districtPage = Object.values(districtPages).find(page => page.path === path)
   switch (path) {
     case '/ecosystem':
@@ -675,7 +687,7 @@ function Interior({ path }: { path: string }) {
     case '/people':
     case '/100-voices':
       return districtPage && <>
-        <PageHeader label={districtPage.title} title={districtPage.title} description={districtPage.description} />
+        <PageHeader label={districtCopy(districtPage.title)} title={districtCopy(districtPage.title)} description={districtCopy(districtPage.description)} />
         <div className='db-section'>
           <Suspense fallback={null}><DistrictPageContent path={path} /></Suspense>
         </div>
@@ -746,7 +758,7 @@ function SiteView({ path }: { path: string }) {
       <a className='db-skip-link' href='#home'>Langsung ke isi</a>
       <Masthead brand={brand} links={menus.navigation} current={path}
         cta={{ path: navigation.navCta.href, label: navigation.navCta.label === 'Join Us' ? 'Kenali Alliance' : navigation.navCta.label }} />
-      <main id='home' tabIndex={-1} className={'db-container ' + (path === '/' ? 'db-directory-main' : 'db-main db-editorial')}>
+      <main id='home' tabIndex={-1} className={path === '/' ? 'db-directory-main' : 'db-container db-main db-editorial'}>
         {path === '/' ? <PublicHome brand={brand} /> : <Interior path={path} />}
       </main>
       <PublicFooter brand={brand} links={menus.footer} current={path} />

@@ -50,7 +50,8 @@ export const cmsEntry = z.object({
     role: z.enum(['Investigator', 'Explainer', 'Commentator']), location: short, field: short,
     consent: z.boolean(), placeholder: z.boolean()
   }).optional(),
-  sample: short
+  sample: short,
+  editorialState: z.enum(['draft', 'review', 'ready']).optional()
 })
 
 const menuItem = z.object({ path: link, label: short }).refine(item => Boolean(item.path && item.label))

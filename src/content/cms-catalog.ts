@@ -1,7 +1,8 @@
 import { mapCopy, simulationDecisions } from './cms-presentation.ts'
 import { copyCatalog } from './cms-copy.ts'
 import { photoSlots } from './editorial.ts'
-import { PROGRAM_BOOKS, NETWORK_BOOKS } from './home.ts'
+import { PROGRAM_BOOKS, NETWORK_BOOKS, homeHero, homeSections } from './home.ts'
+import { districtPages, ecosystemPillars, legacyServices, legacyIndependence, peopleText } from './district.ts'
 import { dnaQuestions } from './creator-dna.ts'
 import * as blueprint from './blueprint.ts'
 import * as site from './site.ts'
@@ -17,7 +18,11 @@ const sharedGroups: Record<string, unknown> = {
   ],
   Navigasi: [site.BRAND, 'Join Us', blueprint.findPath.title, blueprint.joinPath, blueprint.findPath.path],
   Footer: [site.BRAND, site.HERO, site.FOOTER_MOTTO],
-  Home: [blueprint.segments, blueprint.toolsTitle, blueprint.toolsOverview, site.overview, 'Mulai sebagai '],
+  Home: [homeHero.kicker, homeHero.headline, homeHero.pathAction, homeHero.dnaAction, homeSections, blueprint.segments, blueprint.toolsTitle, blueprint.toolsOverview, site.overview, 'Mulai sebagai '],
+  Ekosistem: [districtPages.ecosystem, ecosystemPillars],
+  LEGACY: [districtPages.legacy, legacyServices, legacyIndependence, 'Stories have value. Impact takes work.'],
+  'Our People': [districtPages.people, peopleText],
+  '100 Voices': [districtPages.voices100],
   About: [blueprint.manifestoTitle, site.POSITIONING, site.PURPOSE, site.purpose],
   Manifesto: [blueprint.manifestoTitle, site.MISSION, site.VALUES, site.values, site.SOLIDARITY],
   'Find Your Voice': site.roles,

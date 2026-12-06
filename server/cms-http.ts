@@ -1,3 +1,5 @@
+import { intakeKinds, intakeStatuses } from '../src/lib/alliance-intake.ts'
+import type { openPostgresIntakeStore } from './intake-postgres.ts'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createClient } from '@supabase/supabase-js'
@@ -131,7 +133,7 @@ export function supabaseCmsServices(url: string, publishableKey: string, secretK
   }
 }
 
-export function createCmsApi(store: CmsStore, services: CmsServices, uploadLimitMb: number) {
+export function createCmsApi(store: CmsStore, services: CmsServices, uploadLimitMb: number, intakeReview?: ReturnType<typeof openPostgresIntakeStore>) {
   return async (req: IncomingMessage, res: ServerResponse, url: URL, origin: string) => {
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw new CmsError(403, 'Buka panel dari alamat situs ini.')
@@ -142,6 +144,29 @@ export function createCmsApi(store: CmsStore, services: CmsServices, uploadLimit
 
       const method = req.method
       const path = url.pathname.slice('/api/admin/'.length)
+      if (path === 'intake' || path.startsWith('intake/')) {
+        if (!intakeReview) throw new CmsError(503, 'Antrean belum terhubung.')
+        if (path === 'intake' && method === 'GET') {
+          const query = z.object({
+            kind: z.enum(intakeKinds).nullable(), status: z.enum(intakeStatuses).nullable(),
+            page: z.coerce.number().int().min(1).max(10_000)
+          }).parse({ kind: url.searchParams.get('kind'), status: url.searchParams.get('status'), page: url.searchParams.get('page') ?? 1 })
+          const rows = await intakeReview.listPage(query.kind, query.status, (query.page - 1) * 50)
+          return sendJson(res, 200, { rows: rows.slice(0, 50), more: rows.length > 50 })
+        }
+        const match = new RegExp('^intake/(' + uuidPattern + ')$').exec(path)
+        if (match && method === 'GET') {
+          const row = await intakeReview.find(match[1])
+          if (!row) throw new CmsError(404, 'Kiriman tidak ditemukan.')
+          return sendJson(res, 200, { row })
+        }
+        if (match && method === 'PATCH') {
+          const { status } = z.object({ status: z.enum(intakeStatuses) }).parse(await readJson(req))
+          if (!(await intakeReview.update(match[1], status))) throw new CmsError(404, 'Kiriman tidak ditemukan.')
+          return sendJson(res, 200, { status })
+        }
+      }
+
       if (path === 'draft' && method === 'GET') return sendJson(res, 200, await store.draft(actor))
       if (path === 'published' && method === 'GET') return sendJson(res, 200, await store.publicVersion())
       if (path === 'draft' && method === 'PUT') {

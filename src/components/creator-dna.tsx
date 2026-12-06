@@ -90,38 +90,45 @@ export default function CreatorDna() {
   const result = leading.map(copy).join(' × ')
 
   return (
-    <section className='db-card db-quiz' aria-labelledby='dna-result'>
-      <p className='db-kicker' lang='en'>{copy("Your Creator DNA")}</p>
-      <h2 id='dna-result' tabIndex={-1} ref={heading}>{result}</h2>
-      <div className='db-quiz-result-block'>
-        {roles.filter(role => leading.includes(role.name)).map(role => <p key={role.name}><strong>{copy(role.name)}</strong> · {role.description}</p>)}
-      </div>
-      <dl className='db-quiz-result-block db-dna-scores'>
-        {scores.map(({ role, points, percent }) => (
-          <div key={role}>
-            <dt>{copy(role)}</dt>
-            <dd><strong>{percent}%</strong> <span className='db-muted'>({points}/{dnaQuestions.length})</span></dd>
-            <dd className='db-dna-score-meter' aria-hidden='true'>
-              <meter min={0} max={dnaQuestions.length} value={points} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className='db-muted'>{copy("Persentase dibulatkan untuk tiap peran. ")}{copy(reflection)}</p>
-      <div className='db-actions'>
-        <ActionButton label={copy("Unduh hasil")} onClick={() => downloadTextFile(
-          'creator-dna-distrik-berisik.txt',
-          [copy('Creator DNA · Distrik Berisik'), result, '', ...scores.map(({ role, points, percent }) =>
-            copy(role) + ': ' + percent + '% (' + points + '/' + dnaQuestions.length + ')'
-          ), '', copy(reflection)].join('\n')
-        )} />
-        <button className='db-text-link db-quiz-text-button' type='button' onClick={() => moveTo(dnaQuestions.length - 1)}>{copy("Ubah jawaban")}</button>
-        <button className='db-text-link db-quiz-text-button' type='button' onClick={restart}>{copy("Mulai ulang")}</button>
-      </div>
-      <div className='db-actions'>
-        <a className='db-text-link db-quiz-text-button' href={copy("/find-your-voice")}>{copy("Pelajari tiga peran")}</a>
-        <a className='db-text-link db-quiz-text-button' href={copy("/tools/quality-check")}>{copy("Coba Quality Check")}</a>
-      </div>
-    </section>
+    <div className='db-dna-result-layout'>
+      <section className='db-card db-quiz' aria-labelledby='dna-result'>
+        <p className='db-kicker' lang='en'>{copy("Your Creator DNA")}</p>
+        <h2 id='dna-result' tabIndex={-1} ref={heading}>{result}</h2>
+        <div className='db-quiz-result-block'>
+          {roles.filter(role => leading.includes(role.name)).map(role => <p key={role.name}><strong>{copy(role.name)}</strong> · {role.description}</p>)}
+        </div>
+        <dl className='db-quiz-result-block db-dna-scores'>
+          {scores.map(({ role, points, percent }) => (
+            <div key={role}>
+              <dt>{copy(role)}</dt>
+              <dd><strong>{percent}%</strong> <span className='db-muted'>({points}/{dnaQuestions.length})</span></dd>
+              <dd className='db-dna-score-meter' aria-hidden='true'>
+                <meter min={0} max={dnaQuestions.length} value={points} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className='db-muted'>{copy("Persentase dibulatkan untuk tiap peran. ")}{copy(reflection)}</p>
+        <div className='db-actions'>
+          <ActionButton label={copy("Unduh hasil")} onClick={() => downloadTextFile(
+            'creator-dna-distrik-berisik.txt',
+            [copy('Creator DNA · Distrik Berisik'), result, '', ...scores.map(({ role, points, percent }) =>
+              copy(role) + ': ' + percent + '% (' + points + '/' + dnaQuestions.length + ')'
+            ), '', copy(reflection)].join('\n')
+          )} />
+          <button className='db-text-link db-quiz-text-button' type='button' onClick={() => moveTo(dnaQuestions.length - 1)}>{copy("Ubah jawaban")}</button>
+          <button className='db-text-link db-quiz-text-button' type='button' onClick={restart}>{copy("Mulai ulang")}</button>
+        </div>
+        <div className='db-actions'>
+          <a className='db-text-link db-quiz-text-button' href={copy("/find-your-voice")}>{copy("Pelajari tiga peran")}</a>
+          <a className='db-text-link db-quiz-text-button' href={copy("/tools/quality-check")}>{copy("Coba Quality Check")}</a>
+        </div>
+      </section>
+      <aside className='db-dna-result-poster' aria-label='Ringkasan hasil Creator DNA'>
+        <p className='db-micro'>Distrik Berisik · Creator DNA</p>
+        <div><h3>{result}</h3>{roles.filter(role => leading.includes(role.name)).map(role => <p key={role.name}>{copy(role.tagline)}</p>)}</div>
+        <p className='db-micro'>Berisi. Berisik. Berdampak.</p>
+      </aside>
+    </div>
   )
 }

@@ -59,4 +59,27 @@ export const NETWORK_BOOKS = roles.map(({ name, coverLines, description }): Elia
   text: description
 }))
 
-export const homeIntro = 'Ruang belajar dan berkolaborasi bagi kreator, jurnalis, dan media.'
+export const homeIntro = 'Ruang pertemuan kreator, jurnalis, dan organisasi media untuk belajar, berkolaborasi, dan membangun ekosistem informasi yang lebih sehat di Indonesia.'
+
+export const homeHero = {
+  kicker: 'Where Creators Meet Journalism · Indonesia',
+  headline: 'Dari suara, menjadi daya.',
+  headlineLead: 'Dari suara,',
+  headlineAccent: 'menjadi daya.',
+  pathAction: 'Find Your Path',
+  dnaAction: 'Creator DNA Quiz'
+}
+
+export const homeSections = {
+  manifestoTitle: 'The world is already loud. Make your voice matter.',
+  manifestoText: 'Dunia tidak kekurangan informasi. Yang kita butuhkan adalah orang-orang yang mampu membuat informasi lebih bermakna.',
+  ecosystemTitle: 'One district. Many possibilities.',
+  ecosystemText: 'Jejaring, pembelajaran, riset, dan kolaborasi untuk memperkuat kualitas informasi publik.',
+  programTitle: 'Invest in the people behind the information.',
+  toolsTitle: 'Better stories begin with better decisions.',
+  peopleTitle: 'Orang dan komunitas di balik Distrik Berisik.',
+  aboutTitle: 'A new chapter. The same commitment.',
+  aboutText: 'Distrik Berisik mempertemukan kreator, jurnalis, dan organisasi media untuk meningkatkan kapasitas dan menjaga kualitas informasi publik.',
+  supportTitle: 'Better Information. Better-Informed Societies.',
+  supportText: 'Dukung kerja kreator, jurnalis, dan media yang berpihak pada kepentingan publik.'
+}

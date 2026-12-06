@@ -145,6 +145,7 @@ function BlockEditor({ value, onChange, media }: { value: CmsBlock; onChange: (v
 
 export function createRecord(collection: Collection) {
   const record = newEntry(crypto.randomUUID())
+  if (collection === 'articles' || collection === 'publications') record.editorialState = 'draft'
   if (collection === 'programs') record.program = {
     short: '', background: '', objectives: '', outcomes: '', participants: '', duration: '', activities: [], inDevelopment: false, proposed: false
   }
@@ -223,6 +224,10 @@ export function EntryEditor({ item, collection, snapshot, media, onChange, slugL
     </div></details>}
     {publication && <details name='entry-editor' className='admin-details admin-entry-details'>
       <summary>Informasi penerbitan</summary>
+      <Select label='Status naskah' value={item.editorialState ?? 'ready'}
+        options={[{ value: 'draft', label: 'Draf' }, { value: 'review', label: 'Dalam peninjauan' }, { value: 'ready', label: 'Siap terbit' }]}
+        onChange={value => onChange({ ...item, editorialState: value as CmsEntry['editorialState'] })} />
+      <p className='admin-muted'>Naskah siap terbit ikut rilis situs. Selama draf atau peninjauan, versi terbit sebelumnya tetap tampil.</p>
       {(!snapshot.collections.authors.some(author => !author.archived) ||
         (article && !snapshot.collections.rubrics.some(rubric => !rubric.archived))) &&
         <p className='admin-muted'>Untuk menerbitkan, tambahkan penulis{article ? ' dan rubrik' : ''} di koleksi terkait.</p>}

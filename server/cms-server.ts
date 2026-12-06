@@ -8,6 +8,9 @@ import { BRAND, missingPage, normalizePath } from '../src/content/site.ts'
 import { createCmsApi, mediaPath, sendJson, supabaseCmsServices } from './cms-http.ts'
 import type { CmsServices, CmsStore } from './cms-http.ts'
 import { openCmsStore } from './cms-store.ts'
+import { createIntakeMiddleware } from './intake-http.ts'
+import type { openPostgresIntakeStore } from './intake-postgres.ts'
+import { intakeEndpoint } from '../src/lib/alliance-intake.ts'
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, letter => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -57,6 +60,7 @@ type CmsServerOptions = {
   origin: string | ((request: IncomingMessage) => string)
   directory?: string; indexing?: boolean; store?: CmsStore; services?: CmsServices
   template?: string
+  intakeWriter?: ReturnType<typeof openPostgresIntakeStore>; intakeReview?: ReturnType<typeof openPostgresIntakeStore>
   uploadLimitMb?: number
   development?: { template: () => Promise<string>; transformHtml: (pathname: string, html: string) => Promise<string> }
 }
@@ -69,7 +73,7 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
   const directory = resolve(options.directory ?? 'dist')
   const { development, services, store, uploadLimitMb = 12 } = options
   const template = options.template ?? (development ? '' : await readFile(resolve(directory, 'index.html'), 'utf8'))
-  const api = store && services ? createCmsApi(store, services, uploadLimitMb) : null
+  const api = store && services ? createCmsApi(store, services, uploadLimitMb, options.intakeReview) : null
   let lastVersion: { id: string; snapshot: CmsSnapshot } | undefined
   let publicVersion: { id: string; snapshot: CmsSnapshot; images: Set<string> } | undefined
 
@@ -99,6 +103,11 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
     if (pathname.startsWith('/api/admin/')) {
       if (api) return api(req, res, url, origin)
       return sendJson(res, 503, { error: 'Sambungkan Supabase untuk mengaktifkan panel.' })
+    }
+    if (pathname === intakeEndpoint && api && options.intakeWriter) {
+      return createIntakeMiddleware(options.intakeWriter, 'live', origin)(req, res, () => {
+        sendJson(res, 404, { error: 'Rute tidak ditemukan.' })
+      })
     }
     if (pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'Rute tidak ditemukan.' })
     if (req.method !== 'GET' && req.method !== 'HEAD') {

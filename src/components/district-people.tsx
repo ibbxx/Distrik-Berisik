@@ -1,22 +1,25 @@
-import { districtPages } from '@/content/district'
+import { useCopy } from '@/content/cms-context'
+import { districtPages, peopleText } from '@/content/district'
 
 export function PeopleContent() {
+  const copy = useCopy('Our People')
   return <>
     <section className='db-reading'>
-      <h2>Tim Distrik Berisik</h2>
-      <p>Tim Distrik Berisik mengembangkan program, riset, dan jejaring untuk memperkuat praktik informasi publik.</p>
+      <h2>{copy(peopleText.teamTitle)}</h2>
+      <p>{copy(peopleText.teamDescription)}</p>
     </section>
     <section className='db-reading'>
-      <h2>Kolaborasi dan tata kelola</h2>
-      <p>Keputusan editorial berada di tangan redaksi. Distrik Berisik membangun kerja sama dengan kreator, jurnalis, dan organisasi media dengan menghormati independensi editorial.</p>
+      <h2>{copy(peopleText.governanceTitle)}</h2>
+      <p>{copy(peopleText.governanceDescription)}</p>
       <a className='db-text-link' href='/contact'>Hubungi tim</a>
     </section>
   </>
 }
 
 export function VoicesContent() {
+  const copy = useCopy('100 Voices')
   return <>
-    <p className='db-prose'>{districtPages.voices100.description}</p>
+    <p className='db-prose'>{copy(districtPages.voices100.description)}</p>
     <a className='db-text-link' href='/alliance'>Kenali Alliance</a>
   </>
 }

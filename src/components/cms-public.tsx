@@ -44,8 +44,8 @@ export function ContentBlocks({ blocks }: { blocks: CmsBlock[] }) {
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' })
 const formatDate = (date: string) => dateFormat.format(new Date(date + 'T00:00:00Z'))
 
-export function EditorialCollection({ collection, title, filters = false }: {
-  collection: Collection; title: string; filters?: boolean
+export function EditorialCollection({ collection, title, filters = false, preview = false }: {
+  collection: Collection; title?: string; filters?: boolean; preview?: boolean
 }) {
   const { snapshot } = useCms()
   const copy = useCopy('Koleksi editorial')
@@ -53,41 +53,47 @@ export function EditorialCollection({ collection, title, filters = false }: {
   const [rubric, setRubric] = useState('')
   const [page, setPage] = useState(1)
   const items = visibleEntries(snapshot, collection)
+  if (filters) items.sort((a, b) => b.date.localeCompare(a.date))
   if (!items.length) return null
   const rubrics = visibleEntries(snapshot, 'rubrics')
   const needle = query.trim().normalize('NFKC').toLocaleLowerCase('id')
   const shown = items.filter(item => (!rubric || item.rubric === rubric) &&
     (item.title + ' ' + item.description).normalize('NFKC').toLocaleLowerCase('id').includes(needle))
-  const limit = filters ? 9 : shown.length || 1
+  const limit = preview ? 3 : filters ? 9 : shown.length || 1
   const base = entryBases[collection as keyof typeof entryBases]
   const total = Math.max(1, Math.ceil(shown.length / limit))
 
   return (
-    <section className='db-section'>
-      <h2>{title}</h2>
+    <section className={preview ? 'db-home-news-preview' : 'db-section'} aria-label={preview ? 'Artikel Newstrict' : undefined}>
+      {title && <h2>{title}</h2>}
       {filters && (
         <div className='db-filters db-cms-filters'>
-          <label className='db-field'>{copy('Cari artikel')}<input type='search' value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></label>
-          <label className='db-field'>{copy('Rubrik')}<select value={rubric} onChange={event => { setRubric(event.target.value); setPage(1) }}>
-            <option value=''>{copy('Semua rubrik')}</option>
-            {rubrics.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select></label>
+          {!preview && <label className='db-field'>{copy('Cari artikel')}<input type='search' value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></label>}
+          <div className='db-rubric-filters' role='group' aria-label={copy('Rubrik')}>
+            {[{ id: '', title: copy('Semua rubrik') }, ...rubrics].map(item =>
+              <button type='button' key={item.id} aria-pressed={rubric === item.id}
+                onClick={() => { setRubric(item.id); setPage(1) }}>{item.title}</button>)}
+          </div>
         </div>
       )}
       {shown.length ? (
         <div className='db-public-list db-collection-list'>
-          {shown.slice((page - 1) * limit, page * limit).map(item => (
-            <article className='db-collection-entry' key={item.id}>
+          {shown.slice((page - 1) * limit, page * limit).map((item, index) => (
+            <article className='db-collection-entry' data-lead={!preview && filters && page === 1 && index === 0 && !needle && !rubric || undefined} key={item.id}>
               {item.image && <ContentPhoto image={item.image} />}
-              {collection === 'articles' && <p className='db-kicker'>{rubrics.find(rubric => rubric.id === item.rubric)?.title}</p>}
-              {item.date && <time dateTime={item.date}>{formatDate(item.date)}</time>}
-              <h3>{base || item.link ? <a className='db-text-link' href={base ? base + item.slug : item.link}>{item.title}</a> : item.title}</h3>
-              {item.description && <p>{item.description}</p>}
+              <div className='db-collection-entry-copy'>
+                <div className='db-collection-meta'>
+                  {collection === 'articles' && <p className='db-kicker'>{rubrics.find(rubric => rubric.id === item.rubric)?.title}</p>}
+                  {item.date && <time dateTime={item.date}>{formatDate(item.date)}</time>}
+                </div>
+                <h3>{base || item.link ? <a className='db-text-link' href={base ? base + item.slug : item.link}>{item.title}</a> : item.title}</h3>
+                {item.description && <p>{item.description}</p>}
+              </div>
             </article>
           ))}
         </div>
       ) : <p className='db-status' role='status' data-state='empty'>{copy('Belum ada artikel yang cocok.')}</p>}
-      {total > 1 && <div className='db-actions db-cms-pagination'>
+      {!preview && total > 1 && <div className='db-actions db-cms-pagination'>
         <button type='button' disabled={page === 1} onClick={() => setPage(page - 1)}>{copy('Sebelumnya')}</button>
         <span role='status'>{page} / {total}</span>
         <button type='button' disabled={page === total} onClick={() => setPage(page + 1)}>{copy('Berikutnya')}</button>

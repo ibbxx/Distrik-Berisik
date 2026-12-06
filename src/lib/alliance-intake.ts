@@ -3,9 +3,13 @@ import { getPathQuestion, getSessionForProfile } from '../content/blueprint.ts'
 export const intakeEndpoint = '/api/alliance-intake'
 export const intakeConsentVersion = 'alliance-intake-local-v1'
 export const postgresIntakeConsentVersion = 'alliance-intake-postgres-preview-v1'
-export type IntakeMode = 'local' | 'postgres'
-export type IntakeKind = 'application' | 'session'
-export type IntakeStatus = 'pending' | 'in_review' | 'closed'
+export const liveIntakeConsentVersion = 'district-intake-v1'
+export const supportTopics = ['Pendanaan misi', 'Kemitraan', 'Dukungan sumber daya', 'Kolaborasi LEGACY'] as const
+export const intakeKinds = ['application', 'session', 'support'] as const
+export const intakeStatuses = ['pending', 'in_review', 'closed'] as const
+export type IntakeMode = 'local' | 'postgres' | 'live'
+export type IntakeKind = (typeof intakeKinds)[number]
+export type IntakeStatus = (typeof intakeStatuses)[number]
 
 export interface IntakeReceipt {
   reference: string
@@ -20,7 +24,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function validateIntake(value: unknown, consentVersion = intakeConsentVersion) {
-  if (!isRecord(value) || (value.kind !== 'application' && value.kind !== 'session')
+  if (!isRecord(value) || (value.kind !== 'application' && value.kind !== 'session' &&
+      !(value.kind === 'support' && consentVersion === liveIntakeConsentVersion))
     || value.consentVersion !== consentVersion || typeof value.requestId !== 'string'
     || !uuid.test(value.requestId) || !isRecord(value.fields)) return null
 
@@ -32,9 +37,20 @@ export function validateIntake(value: unknown, consentVersion = intakeConsentVer
 
   const name = read('Nama', 120)
   const address = read('Email', 254)
+  if (!name || !address || !email.test(address) || fields.website) return null
+  if (value.kind === 'support') {
+    const topic = read('Topik', 80)
+    const notes = read('Catatan', 2000)
+    if (!topic || !notes || !supportTopics.some(option => option === topic)) return null
+    return {
+      requestId: value.requestId, kind: value.kind, consentVersion: value.consentVersion,
+      data: { name, email: address, topic, notes }
+    }
+  }
+
   const segment = read('Segmen', 30)
   const level = read('Level', 30)
-  if (!name || !address || !email.test(address) || !segment || !level
+  if (!segment || !level
     || !getPathQuestion(0)?.options.includes(segment) || !getPathQuestion(1)?.options.includes(level)) return null
 
   const profile = { name, email: address, segment, level }
@@ -72,3 +88,13 @@ export function validateIntake(value: unknown, consentVersion = intakeConsentVer
 }
 
 export type IntakeSubmission = NonNullable<ReturnType<typeof validateIntake>>
+
+export type IntakeReviewRow = IntakeReceipt & {
+  kind: IntakeKind
+  createdAt: string
+  updatedAt: string
+}
+export type IntakeReviewDetail = IntakeReviewRow & {
+  consentVersion: string
+  data: Record<string, string>
+}

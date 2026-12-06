@@ -29,7 +29,10 @@ export function Masthead({ brand, links, current, cta }: {
       }
     }}>
       <div className='public-header-inner'>
-        <a className='public-wordmark' href='/'>{brand}</a>
+        <a className='public-wordmark' href='/'>
+          <span className='public-brand-mark' aria-hidden>DB.</span>
+          <span>{brand}</span>
+        </a>
         <nav ref={navigation} id={id} data-open={open} aria-label='Navigasi utama'>
           {menuLinks.map(link => <a key={link.path} href={link.path}
             aria-current={link.path === current ? (link.path.startsWith('#') ? 'location' : 'page') :

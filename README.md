@@ -30,3 +30,19 @@ Isi variabel berikut di **Settings → Environment Variables** untuk lingkungan 
 | `PUBLIC_ORIGIN` | Opsional untuk domain staging khusus, misalnya `https://staging.example.com`. Untuk URL bawaan, aktifkan System Environment Variables Vercel. |
 
 Panel di Preview membaca dan mengubah data pada proyek Supabase yang ditunjuk oleh variabel tersebut. Buka `/admin` di URL Preview untuk menguji login, penyimpanan draf, unggah foto, dan pratinjau. Ukuran unggahan foto di Vercel dibatasi aplikasi hingga 4 MB. [Batas Vercel Functions](https://vercel.com/docs/functions/limitations#request-body-size)
+
+## Formulir dan operasional
+
+Buka **Admin → Operasional** untuk memfilter aplikasi Alliance, Discovery Session, dan tawaran dukungan, membuka detail, serta menyimpan status peninjauan. Data kiriman berada di skema privat. Daftar hanya memuat referensi, jenis, waktu, dan status. Detail terbatas pada admin yang terdaftar.
+
+Gunakan akun basis data pengirim dan peninjau yang dibuat oleh setup awal. Untuk proyek yang sudah memiliki skema, terapkan migrasi `extend_intake_for_support` sebelum mengaktifkan formulir.
+
+| Variabel | Penggunaan |
+| --- | --- |
+| `DATABASE_URL` | Koneksi server untuk akun pengirim Alliance. |
+| `ALLIANCE_REVIEW_DATABASE_URL` | Koneksi server untuk akun peninjau. |
+| `PUBLIC_INTAKE_ENABLED` | Setel `true` setelah konfigurasi, uji kirim, dan penanggung jawab peninjauan tersedia. |
+
+Tautan pendaftaran atau permintaan sesi dari Pengaturan tetap diprioritaskan. Formulir internal tampil bila penerimaan aktif. Jika kanal tersebut belum tersedia, tombol mengarah ke kontak resmi. Staging menggunakan basis data dan akun peninjau terpisah. Lihat panduan CA dan koneksi di [Roadmap](./docs/ROADMAP.md).
+
+Di **Koleksi**, atur naskah Newstrict atau publikasi riset menjadi **Draf**, **Dalam peninjauan**, atau **Siap terbit**. Tinjau dan terbitkan konten siap dari **Penerbitan**. Jika pembaruan masih ditinjau, versi sebelumnya tetap tersedia. Gambar diunggah melalui ikon pada lokasi, naskah, atau profil yang bersangkutan.

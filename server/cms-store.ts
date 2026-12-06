@@ -1,5 +1,5 @@
 import postgres from 'postgres'
-import { cmsMedia, collectionKeys, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
+import { cmsMedia, collectionKeys, releaseContent, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
 import type { CmsSnapshot, MediaAsset } from '../src/content/cms.ts'
 
@@ -101,14 +101,11 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
       const [scheduled] = await tx<{ id: string }[]>`select id from cms_private.releases where state = 'scheduled'`
       if (scheduled && !input.cancelSchedule) throw new CmsError(409, 'Batalkan jadwal sebelumnya atau konfirmasi penggantian jadwal.')
 
-      let snapshot = workspace.draft
-      if (input.restoreId) {
-        const [release] = await tx<{ snapshot: CmsSnapshot }[]>`
-          select snapshot from cms_private.releases where id = ${input.restoreId} and state = 'published'
-        `
-        if (!release) throw new CmsError(404, 'Versi terbit tidak ditemukan.')
-        snapshot = release.snapshot
-      }
+      const [currentRelease] = await tx<{ snapshot: CmsSnapshot }[]>`
+        select snapshot from cms_private.releases where id = ${input.restoreId ?? workspace.releaseId} and state = 'published'
+      `
+      if (!currentRelease) throw new CmsError(404, 'Versi terbit tidak ditemukan.')
+      const snapshot = input.restoreId ? currentRelease.snapshot : releaseContent(workspace.draft, currentRelease.snapshot)
       if (input.scheduledAt && input.scheduledAt.getTime() <= Date.now()) {
         throw new CmsError(422, 'Pilih jadwal di masa depan.')
       }

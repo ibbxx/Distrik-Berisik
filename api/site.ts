@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { sendJson } from '../server/cms-http.ts'
 import { createCmsRequestHandler, createCmsRuntime } from '../server/cms-server.ts'
+import { createIntakeRuntime } from '../server/intake-postgres.ts'
 import { html, supabaseCa } from '../server/vercel-assets.mjs'
 
 const routeParam = '__distrik_path'
@@ -30,6 +31,7 @@ async function initialize(fallbackOrigin: string) {
   }
   return createCmsRequestHandler({
     ...runtime,
+    ...createIntakeRuntime(process.env, Buffer.from(supabaseCa)),
     template: html,
     origin: request => origins.find(origin => origin.host === request.headers.host?.toLowerCase())?.origin ?? fallbackOrigin,
     indexing: production && process.env.PUBLIC_INDEXING === 'true',

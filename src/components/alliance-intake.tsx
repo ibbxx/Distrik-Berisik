@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ActionButton } from '@/components/ui/action-button'
 import { getPathQuestion, getSessionForProfile, pathDraftStorageKey, pathQuestions, restorePathDraft } from '@/content/blueprint'
-import { intakeConsentVersion, intakeEndpoint, postgresIntakeConsentVersion } from '@/lib/alliance-intake'
+import { intakeConsentVersion, intakeEndpoint, liveIntakeConsentVersion, postgresIntakeConsentVersion, supportTopics } from '@/lib/alliance-intake'
 import type { IntakeKind, IntakeMode, IntakeReceipt } from '@/lib/alliance-intake'
-import { downloadTextFile } from '@/lib/utils'
 
 const statusLabels = { pending: 'Menunggu peninjauan', in_review: 'Sedang ditinjau', closed: 'Ditutup' }
 
@@ -20,10 +19,12 @@ function readSessionAnswers() {
   }
 }
 
-export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind; officialUrl?: string }) {
+export default function AllianceIntake({ kind, officialUrl, topic }: { kind: IntakeKind; officialUrl?: string; topic?: (typeof supportTopics)[number] }) {
   const copy = useCopy("Formulir Alliance")
   const session = kind === 'session'
-  const title = copy(session ? 'Draf permintaan sesi' : 'Draf pendaftaran anggota')
+  const support = kind === 'support'
+  const title = session ? 'Permintaan sesi' : support ? 'Tawarkan dukungan' : 'Aplikasi Alliance'
+  const fallback = session ? 'Tanya tentang sesi' : support ? 'Hubungi tim' : 'Tanya tentang keanggotaan'
   const [answers] = useState(() => session ? readSessionAnswers() : [])
   const [segment, setSegment] = useState(answers[0] ?? '')
   const [level, setLevel] = useState(answers[1] ?? '')
@@ -34,44 +35,29 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
   const [consent, setConsent] = useState(false)
   const [pending, setPending] = useState(false)
   const [receipt, setReceipt] = useState<IntakeReceipt | null>(null)
-  const form = useRef<HTMLFormElement>(null)
   const submitting = useRef(false)
   const attempt = useRef<{ fields: string; requestId: string } | null>(null)
   const sessionTitle = session && segment && level ? getSessionForProfile(segment, level).title : null
   const formatQuestion = getPathQuestion(2, segment)
   const postgresPreview = intakeMode === 'postgres'
-  const consentVersion = postgresPreview ? postgresIntakeConsentVersion : intakeConsentVersion
+  const live = intakeMode === 'live'
+  const consentVersion = live ? liveIntakeConsentVersion : postgresPreview ? postgresIntakeConsentVersion : intakeConsentVersion
 
   useEffect(() => {
-    if (import.meta.env.MODE !== 'intake') return
+    if (officialUrl || (kind === 'support' && !topic)) return
     const controller = new AbortController()
     fetch(intakeEndpoint, { signal: controller.signal, cache: 'no-store' })
       .then(async response => response.ok ? (await response.json()).mode : null)
       .then(mode => {
-        if (!controller.signal.aborted && (mode === 'local' || mode === 'postgres')) setIntakeMode(mode)
+        if (!controller.signal.aborted && (mode === 'live' || (import.meta.env.MODE === 'intake' && !support && (mode === 'local' || mode === 'postgres')))) setIntakeMode(mode)
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [])
-
-  function saveDraft(element: HTMLFormElement) {
-    const details = [...new FormData(element)]
-      .map(([label, value]) => label + ': ' + String(value).trim())
-    if (sessionTitle) details.unshift('Jenis sesi: ' + sessionTitle)
-    downloadTextFile(
-      session ? 'draf-permintaan-sesi-distrik-berisik.txt' : 'draf-pendaftaran-distrik-berisik.txt',
-      [title + ' Distrik Berisik', '', ...details].join('\n')
-    )
-    setStatus({ message: copy(intakeMode ? 'Unduhan draf dimulai.' : 'Unduhan draf dimulai. Data belum dikirim.'), state: 'success' })
-  }
+  }, [kind, officialUrl, support, topic])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!intakeMode) {
-      saveDraft(event.currentTarget)
-      return
-    }
-    if (!consent || submitting.current) return
+    if (!intakeMode || !consent || submitting.current) return
 
     const fields = Object.fromEntries(new FormData(event.currentTarget))
     const serialized = JSON.stringify(fields)
@@ -106,95 +92,102 @@ export default function AllianceIntake({ kind, officialUrl }: { kind: IntakeKind
     }
   }
 
+  if (officialUrl || !intakeMode) {
+    return <ActionButton href={officialUrl || '/contact'} label={officialUrl ? 'Buka formulir resmi' : fallback} />
+  }
+
   if (receipt) {
     return (
       <div className='db-card db-status' role='status' data-state='success'>
-        <h3>{session ? copy("Permintaan sesi tercatat") : copy("Aplikasi Alliance tercatat")}</h3>
+        <h3>{session ? copy("Permintaan sesi tercatat") : support ? "Penawaran tercatat" : copy("Aplikasi Alliance tercatat")}</h3>
         <p>{copy(statusLabels[receipt.status])} · <strong>{copy("Referensi ")}{receipt.reference}</strong></p>
-        <p>{postgresPreview ? copy("Kiriman contoh disimpan di database yang terhubung untuk peninjauan.")
+        <p>{live ? "Tim Distrik Berisik akan meninjau kiriman Anda." : postgresPreview ? copy("Kiriman contoh disimpan di database yang terhubung untuk peninjauan.")
           : copy("Kiriman disimpan pada komputer yang menjalankan preview ini untuk peninjauan lokal.")}</p>
       </div>
     )
   }
 
   return (
-    <form ref={form} className='db-form' onSubmit={submit} aria-label={intakeMode ? (session ? copy("Permintaan sesi") : copy("Aplikasi Alliance")) : title}>
-      {officialUrl && <div><ActionButton href={officialUrl} label={copy("Buka formulir resmi")} icon='up-right' /></div>}
-      <p>{intakeMode ? copy("Mode penerimaan lokal. Gunakan data contoh untuk mencoba pengiriman.") : officialUrl
-        ? copy("Anda juga dapat menyiapkan dan mengunduh draf di perangkat Anda.")
-        : copy("Siapkan dan unduh draf di perangkat Anda. Kanal pengiriman resmi menunggu konfirmasi.")}</p>
+    <form className='db-form' onSubmit={submit} aria-label={title}>
+      {!live && <p>{copy("Mode penerimaan lokal. Gunakan data contoh untuk mencoba pengiriman.")}</p>}
       {answers.length > 0 && <p>{copy("Segmen, level, format, dan kebutuhan diambil dari Find Your Path. Anda dapat mengubahnya di bawah.")}</p>}
       <fieldset className='db-intake-fields' disabled={pending}>
         <label className='db-field'>{copy("Nama")}<input name='Nama' autoComplete='name' required maxLength={120} />
         </label>
         <label className='db-field'>{copy("Email")}<input name='Email' type='email' autoComplete='email' required maxLength={254} />
         </label>
-        {!session && (
-          <label className='db-field'>{copy("Kota")}<input name='Kota' autoComplete='address-level2' required maxLength={100} />
+        <input hidden name='website' tabIndex={-1} autoComplete='off' />
+        {support ? <>
+          <input type='hidden' name='Topik' value={topic ?? ''} />
+          <label className='db-field'>Bentuk dukungan
+            <textarea name='Catatan' rows={4} required maxLength={2000} />
           </label>
-        )}
-        <div className='db-field'>
-          <label htmlFor='intake-segment'>{copy("Segmen")}</label>
-          <select id='intake-segment' name='Segmen' value={segment} onChange={event => {
-            setSegment(event.target.value)
-            setFormat('')
-            setNeed('')
-          }} required>
-            <option value=''>{copy("Pilih segmen")}</option>
-            {getPathQuestion(0)?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
-          </select>
-        </div>
-        <div className='db-field'>
-          <label htmlFor='intake-level'>{copy("Tahap perkembangan")}</label>
-          <select id='intake-level' name='Level' value={level} onChange={event => setLevel(event.target.value)} required>
-            <option value=''>{copy("Pilih tahap")}</option>
-            {getPathQuestion(1)?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
-          </select>
-        </div>
-        {session ? (
-          <>
-            <div className='db-field'>
-              <label htmlFor='intake-format'>{segment === 'Media' ? copy("Jenis media") : copy("Format karya")}{copy(" (opsional)")}</label>
-              <select id='intake-format' name='Format' value={format} onChange={event => setFormat(event.target.value)} disabled={!segment}>
-                <option value=''>{copy("Pilih jika sudah tahu")}</option>
-                {formatQuestion?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
-              </select>
-            </div>
-            <div className='db-field'>
-              <label htmlFor='intake-need'>{copy("Kebutuhan utama")}</label>
-              <select id='intake-need' name='Kebutuhan' value={need} onChange={event => setNeed(event.target.value)} disabled={!segment} required>
-                <option value=''>{copy("Pilih kebutuhan")}</option>
-                {getPathQuestion(3, segment)?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
-              </select>
-            </div>
-            {sessionTitle && <p>{copy("Jenis sesi yang sesuai ")}<strong>{copy(sessionTitle)}</strong></p>}
-            <label className='db-field'>{copy("Catatan tambahan (opsional)")}<textarea name='Catatan tambahan' rows={4} maxLength={1000} />
+        </> : <>
+          {!session && (
+            <label className='db-field'>{copy("Kota")}<input name='Kota' autoComplete='address-level2' required maxLength={100} />
             </label>
-          </>
-        ) : (
-          <>
-            <label className='db-field'>{copy("Tautan karya atau profil institusi (opsional)")}<input name='Tautan karya' type='url' maxLength={500} />
-            </label>
-            <label className='db-field'>{copy("Kebutuhan")}<textarea name='Kebutuhan' rows={3} required maxLength={1000} />
-            </label>
-            <label className='db-field'>{copy("Motivasi bergabung")}<textarea name='Motivasi' rows={4} required maxLength={2000} />
-            </label>
-          </>
-        )}
-      </fieldset>
-      {intakeMode ? (
-        <>
-          <label className='db-quiz-option'>
-            <input type='checkbox' checked={consent} disabled={pending} onChange={event => setConsent(event.target.checked)} />
-            <span>{postgresPreview ? copy("Saya setuju data contoh yang saya isi disimpan di database yang terhubung untuk peninjauan.")
-              : copy("Saya setuju data yang saya isi disimpan pada komputer ini untuk peninjauan lokal.")}</span>
-          </label>
-          <div className='db-actions'>
-            <ActionButton label={pending ? copy("Mengirim…") : session ? copy("Kirim permintaan sesi") : copy("Kirim aplikasi")} type='submit' disabled={pending || !consent} />
-            <ActionButton label={copy("Unduh draf")} disabled={pending} onClick={() => { if (form.current?.reportValidity()) saveDraft(form.current) }} />
+          )}
+          <div className='db-field'>
+            <label htmlFor='intake-segment'>{copy("Segmen")}</label>
+            <select id='intake-segment' name='Segmen' value={segment} onChange={event => {
+              setSegment(event.target.value)
+              setFormat('')
+              setNeed('')
+            }} required>
+              <option value=''>{copy("Pilih segmen")}</option>
+              {getPathQuestion(0)?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
+            </select>
           </div>
-        </>
-      ) : <div><ActionButton label={copy("Unduh draf")} type='submit' /></div>}
+          <div className='db-field'>
+            <label htmlFor='intake-level'>{copy("Tahap perkembangan")}</label>
+            <select id='intake-level' name='Level' value={level} onChange={event => setLevel(event.target.value)} required>
+              <option value=''>{copy("Pilih tahap")}</option>
+              {getPathQuestion(1)?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
+            </select>
+          </div>
+          {session ? (
+            <>
+              <div className='db-field'>
+                <label htmlFor='intake-format'>{segment === 'Media' ? copy("Jenis media") : copy("Format karya")}{copy(" (opsional)")}</label>
+                <select id='intake-format' name='Format' value={format} onChange={event => setFormat(event.target.value)} disabled={!segment}>
+                  <option value=''>{copy("Pilih jika sudah tahu")}</option>
+                  {formatQuestion?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
+                </select>
+              </div>
+              <div className='db-field'>
+                <label htmlFor='intake-need'>{copy("Kebutuhan utama")}</label>
+                <select id='intake-need' name='Kebutuhan' value={need} onChange={event => setNeed(event.target.value)} disabled={!segment} required>
+                  <option value=''>{copy("Pilih kebutuhan")}</option>
+                  {getPathQuestion(3, segment)?.options.map(option => <option key={option} value={option}>{copy(option)}</option>)}
+                </select>
+              </div>
+              {sessionTitle && <p>{copy("Jenis sesi yang sesuai ")}<strong>{copy(sessionTitle)}</strong></p>}
+              <label className='db-field'>{copy("Catatan tambahan (opsional)")}<textarea name='Catatan tambahan' rows={4} maxLength={1000} />
+              </label>
+            </>
+          ) : (
+            <>
+              <label className='db-field'>{copy("Tautan karya atau profil institusi (opsional)")}<input name='Tautan karya' type='url' maxLength={500} />
+              </label>
+              <label className='db-field'>{copy("Kebutuhan")}<textarea name='Kebutuhan' rows={3} required maxLength={1000} />
+              </label>
+              <label className='db-field'>{copy("Motivasi bergabung")}<textarea name='Motivasi' rows={4} required maxLength={2000} />
+              </label>
+            </>
+          )}
+        </>}
+      </fieldset>
+      <label className='db-quiz-option'>
+        <input type='checkbox' checked={consent} disabled={pending} onChange={event => setConsent(event.target.checked)} />
+        <span>{live ? 'Saya menyetujui penyimpanan data ini oleh tim Distrik Berisik untuk meninjau dan menindaklanjuti kiriman.'
+          : postgresPreview ? copy("Saya setuju data contoh yang saya isi disimpan di database yang terhubung untuk peninjauan.")
+          : copy("Saya setuju data yang saya isi disimpan pada komputer ini untuk peninjauan lokal.")}</span>
+      </label>
+      {live && <a className='db-text-link' href='/contact'>Kontak pengelolaan data</a>}
+      <div className='db-actions'>
+        <ActionButton label={pending ? copy("Mengirim…") : support ? 'Kirim tawaran' : session ? copy("Kirim permintaan sesi") : copy("Kirim aplikasi")}
+          type='submit' disabled={pending || !consent} />
+      </div>
       <p className='db-status' role='status' data-state={status?.state}>{status?.message}</p>
     </form>
   )

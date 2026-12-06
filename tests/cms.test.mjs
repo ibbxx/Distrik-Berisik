@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import test from 'node:test'
 import sharp from 'sharp'
-import { cmsMedia, cmsPublicPaths, mediaUrl, newEntry, publicContact, publicMenus, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
+import { cmsMedia, cmsPublicPaths, mediaUrl, newEntry, publicContact, publicMenus, releaseContent, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
 import { foundingSeats } from '../src/content/district.ts'
 import { overview, sitePages } from '../src/content/site.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
@@ -83,7 +83,7 @@ test('navigasi mengikuti anchor referensi dan snapshot lama mendapat struktur ya
     footer: sitePages.map(item => ({ path: item.path, label: item.title })),
   }
   const menus = publicMenus(seedCms)
-  assert.deepEqual(menus.navigation.map(item => item.path), ['/', '/ecosystem', '/newstrict', '/programs', '/legacy', '/people', '/about'])
+  assert.deepEqual(menus.navigation.map(item => item.path), ['/', '/ecosystem', '/newstrict', '/programs', '/tools', '/legacy', '/people', '/about'])
   assert.deepEqual(menus.footer.map(item => item.path), ['/newstrict', '/programs', '/alliance', '/legacy', '/people', '/100-voices', '/about'])
   assert.deepEqual(publicMenus(legacy), menus)
   assert.equal(districtHomeDestination('#people'), '/people')
@@ -172,4 +172,21 @@ test('unggahan foto menyimpan tiga versi WebP dengan ukuran maksimum 400 KB', as
       assert.deepEqual([asset.width, asset.height], [metadata.width, metadata.height])
     }
   }
+})
+
+test('rilis mempertahankan naskah publik saat pembaruan masih ditinjau', () => {
+  const published = structuredClone(seedCms)
+  const original = { ...newEntry('live', 'liputan'), title: 'Liputan yang sudah terbit' }
+  published.collections.articles = [original]
+  const draft = structuredClone(published)
+  draft.collections.articles = [
+    { ...original, title: 'Pembaruan internal', editorialState: 'review' },
+    { ...newEntry('draft', 'naskah-baru'), editorialState: 'draft' }
+  ]
+  assert.deepEqual(releaseContent(draft, published).collections.articles, [original])
+  assert.equal(draft.collections.articles[0].title, 'Pembaruan internal')
+  draft.collections.articles[0].editorialState = 'ready'
+  assert.equal(releaseContent(draft, published).collections.articles[0].title, 'Pembaruan internal')
+  draft.collections.articles[0].archived = true
+  assert.equal(resolveCmsRoute(releaseContent(draft, published), '/newstrict/liputan'), undefined)
 })

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { intakeConsentVersion, intakeEndpoint, postgresIntakeConsentVersion, validateIntake } from '../src/lib/alliance-intake.ts'
+import { intakeConsentVersion, intakeEndpoint, liveIntakeConsentVersion, postgresIntakeConsentVersion, validateIntake } from '../src/lib/alliance-intake.ts'
 import type { IntakeMode, IntakeReceipt, IntakeSubmission } from '../src/lib/alliance-intake.ts'
 
 type SubmissionResult = (IntakeReceipt & { created: boolean }) | null
@@ -29,14 +29,14 @@ async function readBody(request: IncomingMessage) {
   return Buffer.concat(chunks).toString('utf8')
 }
 
-export function createIntakeMiddleware(store: IntakeWriter, mode: IntakeMode = 'local') {
-  const consentVersion = mode === 'postgres' ? postgresIntakeConsentVersion : intakeConsentVersion
+export function createIntakeMiddleware(store: IntakeWriter, mode: IntakeMode = 'local', liveOrigin?: string) {
+  const consentVersion = mode === 'live' ? liveIntakeConsentVersion : mode === 'postgres' ? postgresIntakeConsentVersion : intakeConsentVersion
 
   return async (request: IncomingMessage, response: ServerResponse, next: () => void) => {
     if (request.url !== intakeEndpoint) return next()
 
     const host = request.headers.host ?? ''
-    if (!loopbackHost.test(host) || !loopbackAddresses.has(request.socket.remoteAddress ?? '')) {
+    if (mode !== 'live' && (!loopbackHost.test(host) || !loopbackAddresses.has(request.socket.remoteAddress ?? ''))) {
       return send(response, 403, { error: 'Penerimaan lokal hanya tersedia dari komputer ini.' })
     }
     if (request.method === 'GET') return send(response, 200, { mode })
@@ -44,8 +44,10 @@ export function createIntakeMiddleware(store: IntakeWriter, mode: IntakeMode = '
       response.setHeader('Allow', 'GET, POST')
       return send(response, 405, { error: 'Metode tidak didukung.' })
     }
-    if (request.headers.origin !== 'http://' + host && request.headers.origin !== 'https://' + host) {
-      return send(response, 403, { error: 'Buka formulir dari alamat web lokal yang sama.' })
+    const expected = mode === 'live' ? liveOrigin && request.headers.origin === liveOrigin
+      : request.headers.origin === 'http://' + host || request.headers.origin === 'https://' + host
+    if (!expected) {
+      return send(response, 403, { error: 'Buka formulir dari alamat situs ini.' })
     }
     if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
       return send(response, 415, { error: 'Format pengiriman tidak didukung.' })

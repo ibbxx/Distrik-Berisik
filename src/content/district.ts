@@ -11,6 +11,7 @@ export const districtNavigation = [
   { path: '/ecosystem', label: 'Ekosistem' },
   { path: '/newstrict', label: 'Newstrict' },
   { path: '/programs', label: 'Program' },
+  { path: '/tools', label: 'Tools' },
   { path: '/legacy', label: 'LEGACY' },
   { path: '/people', label: 'Our People' },
   { path: '/about', label: 'Tentang DB' },
@@ -102,3 +103,16 @@ export const advisorySeats = [
   { title: 'Technology & Platforms', description: 'Produk digital, algoritma, dan masa depan distribusi.' },
   { title: 'Institutions & Partnerships', description: 'Organisasi, tata kelola, dan kolaborasi strategis.' },
 ]
+
+export const districtCopyGroups: Record<string, string> = {
+  '/ecosystem': 'Ekosistem', '/legacy': 'LEGACY', '/people': 'Our People', '/100-voices': '100 Voices'
+}
+
+export const peopleText = {
+  teamTitle: 'Tim Distrik Berisik',
+  teamDescription: 'Tim Distrik Berisik mengembangkan program, riset, dan jejaring untuk memperkuat praktik informasi publik.',
+  governanceTitle: 'Kolaborasi dan tata kelola',
+  governanceDescription: 'Keputusan editorial berada di tangan redaksi. Distrik Berisik membangun kerja sama dengan kreator, jurnalis, dan organisasi media dengan menghormati independensi editorial.'
+}
+
+export const legacyIndependence = 'Kerja sama LEGACY mengikuti kebutuhan proyek. Keputusan editorial Newstrict berada di tangan tim redaksi.'

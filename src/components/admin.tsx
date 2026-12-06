@@ -2,17 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowLeft, ArrowRight, Camera, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, FileText, LayoutDashboard, Layers, LogOut, Save, Settings } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Camera, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, FileText, Inbox, LayoutDashboard, Layers, LogOut, Save, Settings } from 'lucide-react'
 import Site from '../site'
 import LoginPage from '@/components/ui/login-page'
-import { cmsPublicPaths, collectionKeys, collections, emptySeo, entryBases, resolveCmsRoute, routedCollections, visibleEntries } from '@/content/cms'
+import { cmsPublicPaths, collectionKeys, collections, emptySeo, entryBases, releaseContent, resolveCmsRoute, routedCollections, visibleEntries } from '@/content/cms'
 import type { CmsEntry, CmsSnapshot, Collection, MediaAsset, MediaPlacement } from '@/content/cms'
 import { cmsCatalog } from '@/content/cms-catalog'
 import { Check, EntryEditor, Field, ListEditor, MediaSlots, Select, SeoFields, createRecord, slotLabels } from './admin-fields'
 import type { MediaEditor } from './admin-fields'
+import AdminIntake from './admin-intake'
 import './admin.css'
-import { heroDescription } from '@/content/blueprint'
-import { homeIntro } from '@/content/home'
+import { heroDescription, segments } from '@/content/blueprint'
+import { homeHero, homeIntro, homeSections } from '@/content/home'
 
 type Draft = { draft: CmsSnapshot; revision: number; releaseId: string }
 type Release = { id: string; state: 'published' | 'scheduled' | 'cancelled'; scheduledAt: string | null; publishedAt: string | null; createdAt: string; note: string }
@@ -27,13 +28,19 @@ const tabs = [
   { key: 'pages', label: 'Halaman Situs', title: 'Halaman situs', description: 'Cari dan ubah teks atau tautan yang tampil di situs.', icon: FileText },
   { key: 'records', label: 'Koleksi', title: 'Koleksi editorial', description: 'Kelola artikel, program, profil kreator, dan koleksi lainnya.', icon: Layers },
   { key: 'media', label: 'Media', title: 'Kelola media', description: 'Unggah gambar langsung di lokasi tampilnya.', icon: Camera },
+  { key: 'intake', label: 'Operasional', title: 'Antrean operasional', description: 'Tinjau aplikasi, permintaan sesi, dan tawaran dukungan.', icon: Inbox },
   { key: 'settings', label: 'Pengaturan', title: 'Pengaturan situs', description: 'Atur kontak, menu, dan informasi halaman untuk mesin pencari.', icon: Settings },
   { key: 'publish', label: 'Penerbitan', title: 'Penerbitan', description: 'Periksa perubahan draf sebelum menerbitkannya ke situs publik.', icon: ClipboardList }
 ] as const
 type Tab = (typeof tabs)[number]['key']
+const adminNavGroups: { label?: string; keys: Tab[] }[] = [
+  { keys: ['overview'] },
+  { label: 'Konten dan media', keys: ['pages', 'media', 'records'] },
+  { label: 'Operasional', keys: ['intake', 'settings', 'publish'] },
+]
 const dateTimeWib = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
 const pageNames: Record<string, string> = {
-  Home: 'Direktori Beranda', 'Hero Elias': 'Pengantar Beranda', About: 'Tentang DB', Programs: 'Halaman Program',
+  Home: 'Judul dan bagian Beranda', 'Hero Elias': 'Pengantar Beranda', About: 'Tentang DB', Programs: 'Halaman Program',
   Research: 'Riset', Tools: 'Panduan alat', Contact: 'Kontak', Insights: 'Halaman Newstrict',
   'Koleksi editorial': 'Teks bersama artikel', Foto: 'Keterangan foto lama'
 }
@@ -41,7 +48,7 @@ const pageName = (group: string) => pageNames[group] ?? group
 const pages: { label: string; path?: string; groups: string[]; media?: string[]; collections?: Collection[] }[] = [
   { label: 'Beranda', path: '/', groups: ['Hero Elias', 'Home'], media: ['hero-portrait', 'home-story'] },
   { label: 'Tentang DB', path: '/about', groups: ['About', 'Manifesto', 'Find Your Voice'], media: ['about-archive'] },
-  { label: 'Alliance', path: '/alliance', groups: ['Alliance', 'Segmen Alliance', 'Discovery Sessions', 'Join Us'], media: ['alliance-fieldwork'] },
+  { label: 'Alliance', path: '/alliance', groups: ['Alliance', 'Segmen Alliance', 'Discovery Sessions', 'Join Us', 'Formulir Alliance'], media: ['alliance-fieldwork'] },
   { label: 'Program', path: '/programs', groups: ['Programs', 'Detail Program'], media: ['programs-documentation'], collections: ['programs'] },
   { label: 'Alat', path: '/tools', groups: ['Tools', 'Find Your Path', 'Creator DNA', 'Quality Check', 'Information Diet'], collections: ['resources'] },
   { label: 'Newstrict', path: '/newstrict', groups: ['Insights', 'Koleksi editorial'], media: ['insights-editorial'], collections: ['articles', 'rubrics', 'authors', 'opportunities'] },
@@ -49,14 +56,15 @@ const pages: { label: string; path?: string; groups: string[]; media?: string[];
   { label: 'Jejaring Kreator', path: '/creator-network', groups: ['Direktori Kreator', 'Profil Kreator'], collections: ['creators'] },
   { label: 'Dukungan', path: '/support', groups: ['Support Us'] },
   { label: 'Kontak', path: '/contact', groups: ['Contact'] },
-  { label: 'Ekosistem', path: '/ecosystem', groups: [] },
-  { label: 'LEGACY', path: '/legacy', groups: [] },
-  { label: 'Our People', path: '/people', groups: [] },
-  { label: '100 Voices', path: '/100-voices', groups: [] },
+  { label: 'Ekosistem', path: '/ecosystem', groups: ['Ekosistem'] },
+  { label: 'LEGACY', path: '/legacy', groups: ['LEGACY'] },
+  { label: 'Our People', path: '/people', groups: ['Our People'] },
+  { label: '100 Voices', path: '/100-voices', groups: ['100 Voices'] },
   { label: 'Teks bersama', groups: ['Navigasi', 'Footer', 'Umum'] },
   { label: 'Teks Lama', groups: [] },
 ]
-const homeLinks = new Set(['Find Your Path', 'Alliance', 'Tools'])
+const homeLinks = new Set([homeHero.kicker, homeHero.headline, homeHero.pathAction, homeHero.dnaAction,
+  ...Object.values(homeSections), ...segments.flatMap(item => [item.title, item.description])])
 const legacyKeys = new Set(['Draf pesan kontak', 'Unduhan draf dimulai. Data belum dikirim.', 'Email resmi menyusul.',
   'Kanal kemitraan menyusul.', 'Tautan akun resmi menyusul.', 'In Development',
   'Jadwal, persyaratan, mentor, mitra, biaya, pendanaan, dan kanal pendaftaran menunggu konfirmasi.'])
@@ -217,6 +225,7 @@ function Records({ snapshot, active, update, media, collection, setCollection, s
   collection: Collection; setCollection: (value: Collection) => void; selected: string; setSelected: (value: string) => void
 }) {
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('')
   const [limit, setLimit] = useState(30)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const rows = snapshot.collections[collection]
@@ -226,7 +235,21 @@ function Records({ snapshot, active, update, media, collection, setCollection, s
   const previous = new Map(active.collections[collection].map(item => [item.id, item]))
   const needle = query.trim().toLocaleLowerCase('id')
   const visible = new Set(visibleEntries(snapshot, collection).map(item => item.id))
-  const filtered = rows.filter(item => (item.title + ' ' + item.slug).toLocaleLowerCase('id').includes(needle))
+  const editorial = collection === 'articles' || collection === 'publications'
+  function statusOf(item: CmsEntry) {
+    if (item.archived) return 'archived'
+    if (item.editorialState === 'draft' || item.editorialState === 'review') return item.editorialState
+    const old = previous.get(item.id)
+    return old && JSON.stringify(old) === JSON.stringify(item) ? 'published' : 'ready'
+  }
+  const editorialStatuses = [
+    { value: 'draft', label: 'Draf naskah' }, { value: 'review', label: 'Dalam peninjauan' },
+    { value: 'ready', label: 'Siap terbit' }, { value: 'published', label: 'Sudah terbit' },
+    { value: 'archived', label: 'Diarsipkan' }
+  ]
+  const filtered = rows.filter(item => (item.title + ' ' + item.slug).toLocaleLowerCase('id').includes(needle)
+    && (!editorial || !filter || statusOf(item) === filter))
+
 
   function openRecord(id: string) {
     setSelected(id)
@@ -266,11 +289,13 @@ function Records({ snapshot, active, update, media, collection, setCollection, s
 
   return <section className='admin-card'>
     <div className='admin-fields-grid'>
-      <Select label='Pilih koleksi' value={collection} onChange={value => { setCollection(value as Collection); setQuery(''); setLimit(30) }}
+      <Select label='Pilih koleksi' value={collection} onChange={value => { setCollection(value as Collection); setQuery(''); setFilter(''); setLimit(30) }}
         options={collectionKeys.map(key => ({ value: key, label: collections[key] }))} />
       <Field type='search' label='Cari entri' placeholder='Ketik nama atau judul' value={query}
         onChange={value => { setQuery(value); setLimit(30) }} />
     </div>
+    {editorial && <Select label='Status naskah' value={filter} onChange={value => { setFilter(value); setLimit(30) }}
+      options={[{ value: '', label: 'Semua status' }, ...editorialStatuses]} />}
     <div className='admin-section-heading'>
       <div><h2 ref={titleRef} tabIndex={-1}>{collections[collection]}</h2><p className='admin-muted' role='status'>{filtered.length} entri</p></div>
       <button type='button' className='admin-primary' onClick={() => {
@@ -282,7 +307,7 @@ function Records({ snapshot, active, update, media, collection, setCollection, s
       {filtered.slice(0, limit).map(item => {
         const old = previous.get(item.id)
         const changed = JSON.stringify(old) !== JSON.stringify(item)
-        const label = item.archived ? (changed ? 'Arsip di draf' : 'Diarsipkan') : !visible.has(item.id) ? 'Ditahan dari situs' : !old ? 'Draf baru' : changed ? 'Ada perubahan' : 'Sudah terbit'
+        const label = item.archived ? (changed ? 'Arsip di draf' : 'Diarsipkan') : item.editorialState === 'review' ? 'Dalam peninjauan' : item.editorialState === 'draft' ? 'Draf naskah' : !visible.has(item.id) ? 'Ditahan dari situs' : !old ? 'Draf baru' : changed ? 'Ada perubahan' : 'Sudah terbit'
         return <li key={item.id}>
           <button type='button' className='admin-record-button' onClick={() => openRecord(item.id)}>
             <span><strong>{item.title || item.slug || 'Entri tanpa judul'}</strong>{item.title && item.slug && <small>{item.slug}</small>}</span>
@@ -291,7 +316,7 @@ function Records({ snapshot, active, update, media, collection, setCollection, s
           </button>
         </li>
       })}
-    </ul> : <p className='admin-empty'>{needle ? 'Tidak ada entri yang cocok dengan pencarian.' : 'Koleksi ini masih kosong. Pilih Tambah entri untuk mulai.'}</p>}
+    </ul> : <p className='admin-empty'>{needle || filter ? 'Tidak ada entri yang cocok dengan filter.' : 'Koleksi ini masih kosong. Pilih Tambah entri untuk mulai.'}</p>}
     {filtered.length > limit && <button type='button' className='admin-fit' onClick={() => setLimit(limit + 30)}>Tampilkan lebih banyak</button>}
   </section>
 }
@@ -478,7 +503,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
   const latest = releases.find(release => release.id === saved?.releaseId)
   const paths = working ? cmsPublicPaths(working) : ['/']
   const selectedPath = paths.includes(previewPath) ? previewPath : '/'
-  const changes = working && active ? changeGroups(working, active) : []
+  const changes = working && active ? changeGroups(releaseContent(working, active), active) : []
   const ready = Boolean(working && saved && active)
   const section = tabs.find(item => item.key === tab)!
   const draftStatus = !ready ? 'Draf belum dimuat' : dirty ? 'Belum disimpan' : 'Draf tersimpan'
@@ -492,8 +517,14 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
         <span><strong>Distrik Berisik</strong><small>Panel admin</small></span>
       </button>
       <nav aria-label='Panel admin' className='admin-nav'>
-        {tabs.map(({ key, label, icon: Icon }) => <button type='button' key={key} disabled={busy} aria-current={key === tab ? 'page' : undefined}
-          onClick={() => navigate(key)}><Icon size={18} aria-hidden />{label}</button>)}
+        {adminNavGroups.map(({ label: groupLabel, keys }) => <div className='admin-nav-group' key={keys[0]}>
+          {groupLabel && <span className='admin-nav-group-label'>{groupLabel}</span>}
+          {keys.map(key => {
+            const { label, icon: Icon } = tabs.find(tab => tab.key === key)!
+            return <button type='button' key={key} disabled={busy} aria-current={key === tab ? 'page' : undefined}
+              onClick={() => navigate(key)}><Icon size={18} aria-hidden />{label}</button>
+          })}
+        </div>)}
       </nav>
       <div className='admin-account'>
         <span className='admin-account-email'>{user}</span>
@@ -518,7 +549,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
       </div>}
       {!working || !saved || !active ? !error && <p className='admin-empty' role='status'>Memuat ruang kerja…</p> : <fieldset className='admin-work-fieldset' disabled={busy}>
         <legend className='admin-visually-hidden'>{section.title}</legend>
-                {tab === 'overview' && <div className='admin-overview'>
+        {tab === 'overview' && <div className='admin-overview'>
           <section className='admin-overview-content'>
             <h2>Kelola konten</h2>
             <ul className='admin-shortcuts'>
@@ -560,6 +591,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
           }) }} />}
         {tab === 'records' && <Records snapshot={working} active={active} update={setWorking} media={media}
           collection={collection} setCollection={setCollection} selected={selectedRecord} setSelected={setSelectedRecord} />}
+        {tab === 'intake' && <AdminIntake api={api} />}
         {tab === 'settings' && <SettingsPanel snapshot={working} update={setWorking} media={media} view={settingsView} setView={setSettingsView} route={seoRoute} setRoute={setSeoRoute} />}
         {tab === 'media' && <div className='admin-stack'>
           <div className='admin-switcher' role='group' aria-label='Tampilan foto'>
@@ -603,7 +635,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
           </section>
           <section className='admin-card'>
             <h2>Terbitkan perubahan</h2>
-            <p className='admin-muted'>Semua perubahan draf di atas akan diterbitkan bersamaan.</p>
+            <p className='admin-muted'>Perubahan di atas akan diterbitkan bersama. Naskah yang masih draf atau dalam peninjauan tetap di ruang kerja.</p>
             <div className='admin-fields-grid'>
               <Select label='Waktu terbit' value={publishMode} onChange={value => setPublishMode(value === 'schedule' ? 'schedule' : 'now')}
                 options={[{ value: 'now', label: 'Sekarang' }, { value: 'schedule', label: 'Jadwalkan' }]} />
@@ -614,7 +646,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
               checked={cancelSchedule} onChange={setCancelSchedule} />}
             <button type='button' className='admin-primary admin-fit' disabled={!changes.length || Boolean(pending && !cancelSchedule) || (publishMode === 'schedule' && !scheduledAt)}
               onClick={() => {
-                if (window.confirm('Teruskan seluruh perubahan draf pada penerbitan ini?')) void perform(() => publish())
+                if (window.confirm('Terbitkan seluruh perubahan yang ditampilkan pada tinjauan?')) void perform(() => publish())
               }}>{publishMode === 'schedule' ? 'Jadwalkan penerbitan' : 'Terbitkan sekarang'}</button>
           </section>
           <details className='admin-card admin-details'>
@@ -635,7 +667,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
           </details>
         </div>}
       </fieldset>}
-      {ready && <footer className='admin-savebar'>
+      {ready && tab !== 'intake' && <footer className='admin-savebar'>
         <div className='admin-draft-status' role='status' data-dirty={dirty}>
           {!dirty && <CheckCircle2 size={16} aria-hidden />}{busy ? 'Memproses…' : draftStatus}
           <small>{!busy && (dirty ? 'Simpan sebelum meninggalkan panel.' : 'Situs publik berubah setelah penerbitan.')}</small>

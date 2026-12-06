@@ -6,7 +6,7 @@ Audit kode mencakup 37 URL konten awal sebelum penyesuaian, termasuk halaman tet
 | --- | --- |
 | Beranda, Tentang, Manifesto, Ekosistem | Pertahankan tujuan, prinsip, dan jalur navigasi. Ganti deskripsi direktori Our People dengan nama bagian yang sesuai. |
 | Alliance dan tiga segmen | Pertahankan manfaat dan panduan berdasarkan peran. Gunakan label informasi keanggotaan dan Discovery Session. |
-| Pendaftaran Alliance dan Discovery Session | Buka formulir resmi bila tautannya dikonfigurasi. Jika kosong, arahkan pertanyaan ke Kontak. Lepas unduhan draf dan konfirmasi demo dari kedua halaman. |
+| Pendaftaran Alliance dan Discovery Session | Buka tautan formulir resmi bila tersedia. Jika penerimaan internal sudah diaktifkan, kiriman dapat ditinjau lewat Admin → Operasional. Kontak tetap menjadi jalur alternatif. |
 | Program, CJDP, Fellowship, Creator Media Exchange | Tampilkan fokus program dan kanal kontak. Simpan durasi dan klaim yang perlu persetujuan untuk ditinjau sebelum ditampilkan. |
 | M-Score | Simpan di CMS dengan visibilitas tertahan. URL lama menuju daftar program selama entri ditahan. |
 | Newstrict | Pertahankan mandat editorial dan rubrik. Tampilkan artikel serta peluang hanya ketika ada entri terbit. Hilangkan judul dan modal artikel contoh. |
@@ -15,7 +15,7 @@ Audit kode mencakup 37 URL konten awal sebelum penyesuaian, termasuk halaman tet
 | LEGACY | Jelaskan area kerja sama dan arahkan pertanyaan ke Kontak. Lepas formulir simulasi. |
 | Our People dan 100 Voices | Tampilkan narasi organisasi dan visi. Tahan roster, profil, kursi, jumlah, dan periode tanpa persetujuan publikasi. |
 | Jejaring Kreator | Tampilkan profil bernama dengan persetujuan publikasi. URL tiga profil contoh menuju halaman direktori selama ditahan. |
-| Kontak, Dukungan, Pendanaan, Kemitraan, Sumber Daya | Pakai email umum dan Instagram yang diberikan, dengan email kemitraan terpisah bila tersedia. Ubah CTA unduh draf menjadi kontak langsung. |
+| Kontak, Dukungan, Pendanaan, Kemitraan, Sumber Daya | Pakai email umum dan Instagram yang diberikan, dengan email kemitraan terpisah bila tersedia. Gunakan penerimaan internal untuk tawaran dukungan bila aktif, dengan kontak langsung sebagai alternatif. |
 | Menu, footer, metadata, foto, halaman 404 | Singkirkan tautan navigasi lama menuju konten yang ditahan. Foto opsional tanpa aset disembunyikan. Periksa metadata dan tautan yang tersimpan di CMS sebelum menyetujui rilis. |
 
 ## Materi yang menunggu bukti publikasi

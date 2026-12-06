@@ -113,6 +113,20 @@ export function visibleEntries(snapshot: CmsSnapshot, collection: Collection) {
     (collection !== 'projects' || Boolean(item.description || item.link)))
 }
 
+// Keep the last published copy online while an editor prepares an update.
+export function releaseContent(draft: CmsSnapshot, published: CmsSnapshot): CmsSnapshot {
+  const collections = { ...draft.collections }
+  for (const key of ['articles', 'publications'] as const) {
+    const previous = new Map(visibleEntries(published, key).map(item => [item.id, item]))
+    collections[key] = draft.collections[key].flatMap(item => {
+      if (item.archived || !item.editorialState || item.editorialState === 'ready') return [item]
+      const live = previous.get(item.id)
+      return live ? [live] : []
+    })
+  }
+  return { ...draft, collections }
+}
+
 const fixedRoutes = pageMetadata.filter(page => !routedCollections.some(key => page.path.startsWith(entryBases[key])))
 
 export function resolveCmsRoute(snapshot: CmsSnapshot, pathname: string) {
