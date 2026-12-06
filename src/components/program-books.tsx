@@ -1,11 +1,11 @@
 import { entryBases, visibleEntries } from '@/content/cms'
-import { useCms, useCopy, useCmsNavigation } from '@/content/cms-context'
+import { photoPlacement, useCms, useCopy, useCmsNavigation } from '@/content/cms-context'
 import { mapCopy } from '@/content/cms-presentation'
 import { PROGRAM_BOOKS } from '@/content/home'
 import Elias from './ui/elias-author-hero'
 
 export default function ProgramBooks() {
-  const { snapshot } = useCms()
+  const { snapshot, images } = useCms()
   const { brand } = useCmsNavigation('/programs')
   const heroCopy = useCopy('Hero Elias')
   const [first, ...rest] = brand.name.trim().split(/\s+/)
@@ -13,7 +13,8 @@ export default function ProgramBooks() {
   const books = PROGRAM_BOOKS.flatMap(book => {
     const program = programs.find(entry => book.href === entryBases.programs + entry.slug)
     return program ? [{
-      ...mapCopy(book, heroCopy), title: program.title, chapter: program.title
+      ...mapCopy(book, heroCopy), title: program.title, chapter: program.title, text: program.description,
+      coverImage: photoPlacement(program.program?.bookCover, images)
     }] : []
   })
 

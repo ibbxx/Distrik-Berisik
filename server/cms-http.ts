@@ -80,7 +80,7 @@ export function supabaseCmsServices(url: string, publishableKey: string, secretK
 
   async function remove(id: string) {
     const result = await bucket.remove(sizes.map(width => id + '/' + width + '.webp'))
-    if (result.error) throw new CmsError(503, 'Pustaka foto sedang tidak tersedia.')
+    if (result.error) throw new CmsError(503, 'Penyimpanan foto sedang tidak tersedia.')
   }
 
   return {

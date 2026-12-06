@@ -2,9 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { visibleEntries } from '@/content/cms'
 import { useCms } from '@/content/cms-context'
-import { districtPages, ecosystemPillars, featuredPrograms, legacyPolicy, legacyServices } from '@/content/district'
+import { districtPages, ecosystemPillars, featuredPrograms, legacyServices } from '@/content/district'
 import { Button } from './ui/button'
-import { DistrictDialog, PeopleContent, VoicesContent } from './district-people'
+import { PeopleContent, VoicesContent } from './district-people'
 
 export function DistrictLink({ href, children }: { href: string; children: ReactNode }) {
   return <Button asChild variant='outline'><a href={href}>{children}<ArrowUpRight aria-hidden /></a></Button>
@@ -35,23 +35,17 @@ export function EcosystemContent({ home = false }: { home?: boolean }) {
 }
 
 export function LegacyContent() {
-  const [service, setService] = useState<(typeof legacyServices)[number] | null>(null)
   return <>
     <h2>Stories have value. Impact takes work.</h2>
     <div className='db-grid db-copy-grid'>
       {legacyServices.map(item => (
         <article key={item.title} className='db-copy-card'>
           <h3>{item.title}</h3><p>{item.description}</p>
-          <Button type='button' variant='outline' onClick={() => setService(item)}>Explore service<ArrowUpRight aria-hidden /></Button>
-        </article>
+          </article>
       ))}
     </div>
-    <p className='db-prose mt-4'>{legacyPolicy}</p>
-    <div className='db-actions'><DistrictLink href='/contact'>Kontak</DistrictLink><JoinPreview title='Collaborate with us' /></div>
-    {service && <DistrictDialog detail={{
-      title: 'LEGACY — ' + service.title, description: service.description,
-      note: 'Layanan masih dalam pengembangan. Formulir ini merupakan simulasi lokal dan tidak mengirim data.', interest: true,
-    }} onClose={() => setService(null)} />}
+    <p className='db-prose mt-4'>Kerja sama LEGACY mengikuti kebutuhan proyek. Keputusan editorial Newstrict berada di tangan tim redaksi.</p>
+    <div className='db-actions'><DistrictLink href='/contact'>Bicarakan kolaborasi</DistrictLink></div>
   </>
 }
 
@@ -72,9 +66,8 @@ export function FeaturedPrograms() {
         {items.map(item => <Button key={item.slug} type='button' variant={item.slug === active.slug ? 'default' : 'outline'}
           aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>{item.label}</Button>)}
       </div>
-      <article className='db-card mt-4' aria-live='polite'>
-        <h3>{active.heading}</h3><p>{active.description}</p>
-        <ul className='db-bullets'>{active.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
+      <article className='db-card db-program-feature mt-4' aria-live='polite'>
+        <h3>{active.entry.title}</h3><p>{active.entry.description}</p>
         <div className='db-actions'><DistrictLink href={'/programs/' + active.entry.slug}>{active.action}</DistrictLink></div>
       </article>
     </>}
@@ -156,46 +149,8 @@ export function HomeTools({ role, need, onRole, onNeed }: {
   </div>
 }
 
-const sampleStories = [
-  { category: 'Perspektif', title: 'Ketika views menjadi ukuran kebenaran', description: 'Mengapa performa konten tidak selalu berarti mutu informasi.' },
-  { category: 'Media Watch', title: 'Jurnalisme dan kreator: bersaing atau saling belajar?', description: 'Membayangkan kerja sama baru antara dua dunia informasi.' },
-  { category: 'Explainer', title: 'Sebelum membagikan, apa yang perlu kita periksa?', description: 'Lima pertanyaan sederhana untuk kebiasaan informasi yang lebih sehat.' },
-  { category: 'Perspektif', title: 'Apa yang terjadi setelah perhatian kita direbut?', description: 'Sebuah pengantar untuk percakapan beyond attention.' },
-]
-
-
-export function NewstrictPreviews() {
-  const [category, setCategory] = useState('')
-  const [selected, setSelected] = useState<(typeof sampleStories)[number] | null>(null)
-  const categories = [...new Set(sampleStories.map(story => story.category))]
-
-  return <>
-    <p>Judul berikut adalah konsep artikel Newstrict.</p>
-    <div className='db-actions' role='group' aria-label='Filter pratinjau Newstrict'>
-      {['', ...categories].map(item => <Button key={item} type='button' variant={category === item ? 'default' : 'outline'}
-        aria-pressed={category === item} onClick={() => setCategory(item)}>{item || 'Semua'}</Button>)}
-    </div>
-    <ul className='db-public-list'>{sampleStories.filter(story => !category || story.category === category).map(story =>
-      <li key={story.title}><button className='db-directory-link' type='button' onClick={() => setSelected(story)}>
-        <span>{story.title}<small>{story.category} · Konsep artikel</small></span><ArrowUpRight aria-hidden size={18} />
-      </button></li>)}</ul>
-    {selected && <DistrictDialog detail={{
-      title: selected.title, description: selected.description,
-      note: 'Pratinjau struktur artikel dengan penulis, tanggal terbit, sumber, catatan koreksi, dan rekomendasi bacaan. Artikel contoh ini belum diterbitkan.',
-    }} onClose={() => setSelected(null)} />}
-  </>
-}
-
 export function ToolPreviews({ initialRole = '' }: { initialRole?: PathRole | '' }) {
   const [role, setRole] = useState<PathRole | ''>(initialRole)
   const [need, setNeed] = useState('')
   return <HomeTools role={role} need={need} onRole={setRole} onNeed={setNeed} />
-}
-
-export function JoinPreview({ title }: { title: string }) {
-  const [open, setOpen] = useState(false)
-  return <>
-    <Button type='button' variant='outline' onClick={() => setOpen(true)}>{title}</Button>
-    {open && <DistrictDialog detail={{ title, description: 'Isi simulasi untuk melihat alur bergabung atau berkolaborasi. Formulir ini tidak mengirim data ataupun membuka pendaftaran.', interest: true }} onClose={() => setOpen(false)} />}
-  </>
 }

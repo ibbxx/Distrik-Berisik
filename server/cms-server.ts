@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
-import { cmsMedia, cmsPublicPaths, cmsText, entryBases, mediaUrl, resolveCmsRoute, routedCollections, seedCms } from '../src/content/cms.ts'
+import { cmsMedia, cmsPublicPaths, cmsText, entryBases, mediaUrl, resolveCmsRoute, retiredCmsDestination, routedCollections, seedCms, visibleEntries } from '../src/content/cms.ts'
 import type { CmsSnapshot } from '../src/content/cms.ts'
 import { BRAND, missingPage, normalizePath } from '../src/content/site.ts'
 import { createCmsApi, mediaPath, sendJson, supabaseCmsServices } from './cms-http.ts'
@@ -13,9 +13,24 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, letter => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[letter]!)
 const jsonScript = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
+
+function withFavicon(html: string, favicon: CmsSnapshot['photos'][string] | undefined) {
+  return favicon ? html.replace(/<link rel="icon"[^>]*>/,
+    '<link rel="icon" type="image/webp" href="' + mediaUrl(favicon.assetId, 480) + '">') : html
+}
 const mimeTypes = {
   '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml'
+}
+
+function publicSnapshot(source: CmsSnapshot) {
+  const snapshot = structuredClone(source)
+  for (const key of Object.keys(snapshot.collections) as (keyof typeof snapshot.collections)[]) {
+    snapshot.collections[key] = visibleEntries(snapshot, key)
+      .filter(item => key !== 'creators' || item.creator?.consent)
+      .map(item => ({ ...item, creator: item.creator ? { ...item.creator, consent: false } : undefined }))
+  }
+  return snapshot
 }
 
 function pageSnapshot(snapshot: CmsSnapshot, pathname: string): CmsSnapshot {
@@ -59,22 +74,16 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
   let publicVersion: { id: string; snapshot: CmsSnapshot; images: Set<string> } | undefined
 
   async function getVersion() {
-    if (!store) return { id: 'seed', snapshot: seedCms, images: new Set<string>() }
+    if (!store) return { id: 'seed', snapshot: publicSnapshot(seedCms), images: new Set<string>() }
     try {
       lastVersion = await store.publicVersion(lastVersion)
     } catch (error) {
-      if (!lastVersion && development) return { id: 'seed', snapshot: seedCms, images: new Set<string>() }
+      if (!lastVersion && development) return { id: 'seed', snapshot: publicSnapshot(seedCms), images: new Set<string>() }
       if (!lastVersion) throw error
     }
     if (publicVersion?.id === lastVersion.id) return publicVersion
 
-    const snapshot = structuredClone(lastVersion.snapshot)
-    for (const key of Object.keys(snapshot.collections) as (keyof typeof snapshot.collections)[]) {
-      snapshot.collections[key] = snapshot.collections[key].filter(item => !item.archived).map(item => ({
-        ...item,
-        creator: item.creator ? { ...item.creator, consent: false } : undefined
-      }))
-    }
+    const snapshot = publicSnapshot(lastVersion.snapshot)
     publicVersion = { id: lastVersion.id, snapshot, images: new Set(cmsMedia(snapshot).map(image => image.assetId)) }
     return publicVersion
   }
@@ -123,7 +132,11 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
     const admin = pathname === '/admin' || pathname.startsWith('/admin/')
     if (admin) {
       const source = development ? await development.template() : template
-      const html = source.replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>')
+      const version = await getVersion().catch(() => undefined)
+      const logo = version?.snapshot.photos['admin-login-logo']
+      const branding = logo ? '<meta name="db-login-logo" content="' + mediaUrl(logo.assetId, 480) + '">' : ''
+      const html = withFavicon(source, version?.snapshot.photos.favicon)
+        .replace('</head>', '<meta name="robots" content="noindex,nofollow">' + branding + '</head>')
       const document = development && !isHead ? await development.transformHtml(pathname, html) : html
       const authOrigin = !development && process.env.VITE_SUPABASE_URL ? new URL(process.env.VITE_SUPABASE_URL).origin : ''
       res.writeHead(200, {
@@ -144,8 +157,9 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
 
     const normalized = normalizePath(pathname)
     const route = resolveCmsRoute(snapshot, normalized)
-    if (route && normalized !== pathname) {
-      res.writeHead(301, { Location: normalized + url.search, 'Cache-Control': 'no-cache' })
+    const destination = retiredCmsDestination(snapshot, normalized) ?? (route && normalized !== pathname ? normalized : undefined)
+    if (destination) {
+      res.writeHead(route ? 301 : 302, { Location: destination + url.search, 'Cache-Control': 'no-cache' })
       return res.end()
     }
     const brand = cmsText(snapshot, 'Navigasi', BRAND)
@@ -161,7 +175,7 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
       socialImage ? '<meta property="og:image" content="' + escapeHtml(new URL(mediaUrl(socialImage.assetId), origin).href) + '">' : ''
     ].join('')
     const source = development ? await development.template() : template
-    const html = source
+    const html = withFavicon(source, snapshot.photos.favicon)
       .replace('<html lang="id">', '<html lang="' + (route?.language ?? 'id') + '">')
       .replace(/<title>[^<]*<\/title>/, () => '<title>' + escapeHtml(title) + '</title>')
       .replace(/<meta name="description"[^>]*>/, () => '<meta name="description" content="' + escapeHtml(description) + '">')

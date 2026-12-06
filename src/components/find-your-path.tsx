@@ -135,7 +135,7 @@ export default function FindYourPath() {
       <div className='db-quiz-result-block'>
         <h3>{copy(session.title)}</h3>
         <p>{copy(session.description)}{copy(" Bawa jawaban Anda untuk menyiapkan permintaan di halaman sesi.")}</p>
-        <ActionButton href={sessionPath + copy("?from=find-your-path")} label={copy("Siapkan permintaan sesi")} />
+        <ActionButton href={sessionPath} label={'Lihat informasi Discovery Sessions'} />
       </div>
       <div className='db-actions'>
         <ActionButton label={copy("Simpan roadmap")} onClick={() => downloadTextFile(

@@ -14,7 +14,12 @@ export const collections = {
 export type Collection = keyof typeof collections
 export const collectionKeys = Object.keys(collections) as Collection[]
 export const photoVariantLimitKb = 400
-export const mediaSlots = { 'hero-portrait': { ratio: '≈ 1:1', placeholder: 'Foto utama Elias' }, ...photoSlots }
+export const mediaSlots = {
+  'hero-portrait': { ratio: 'square', placeholder: 'Grafis hero beranda' },
+  ...photoSlots,
+  favicon: { ratio: 'square', placeholder: 'Ikon tab browser' },
+  'admin-login-logo': { ratio: 'square', placeholder: 'Logo layar masuk admin' },
+}
 
 export function mediaUrl(assetId: string, width: 480 | 960 | 1600 = 960) {
   return '/media/' + assetId + '/' + width + '.webp'
@@ -92,7 +97,7 @@ export function publicMenus(snapshot: CmsSnapshot) {
       if (hash.startsWith('#')) return { ...link, path: districtHomeDestination(hash) ?? '/' + hash }
       const path = link.path.startsWith('/') ? normalizePath(link.path) : link.path
       return { ...link, path }
-    })
+    }).filter(link => !retiredCmsDestination(snapshot, link.path.split(/[?#]/, 1)[0]))
   }
 
   return {
@@ -102,7 +107,10 @@ export function publicMenus(snapshot: CmsSnapshot) {
 }
 
 export function visibleEntries(snapshot: CmsSnapshot, collection: Collection) {
-  return snapshot.collections[collection].filter(item => !item.archived)
+  return snapshot.collections[collection].filter(item => !item.archived &&
+    (collection !== 'creators' || Boolean(item.title && item.creator && !item.creator.placeholder)) &&
+    (collection !== 'programs' || !item.program?.inDevelopment) &&
+    (collection !== 'projects' || Boolean(item.description || item.link)))
 }
 
 const fixedRoutes = pageMetadata.filter(page => !routedCollections.some(key => page.path.startsWith(entryBases[key])))
@@ -124,6 +132,12 @@ export function resolveCmsRoute(snapshot: CmsSnapshot, pathname: string) {
   }
 }
 
+export function retiredCmsDestination(snapshot: CmsSnapshot, path: string) {
+  if (resolveCmsRoute(snapshot, path)) return undefined
+  if (path === '/programs/m-score') return '/programs'
+  if (creators.some(profile => path === '/creator-network/' + profile.slug)) return '/creator-network'
+}
+
 export function cmsPublicPaths(snapshot: CmsSnapshot) {
   return [
     ...fixedRoutes.map(page => page.path).filter(path => normalizePath(path) === path),
@@ -134,8 +148,8 @@ export function cmsPublicPaths(snapshot: CmsSnapshot) {
 export function cmsMedia(snapshot: CmsSnapshot) {
   const images = [...Object.values(snapshot.photos), ...Object.values(snapshot.seo).map(value => value.image)]
   for (const key of collectionKeys) {
-    for (const entry of visibleEntries(snapshot, key)) {
-      images.push(entry.image, entry.seo.image)
+    for (const entry of snapshot.collections[key].filter(item => !item.archived)) {
+      images.push(entry.image, entry.seo.image, entry.program?.bookCover ?? null)
       for (const item of entry.blocks) if (item.type === 'photo') images.push(item.image)
     }
   }

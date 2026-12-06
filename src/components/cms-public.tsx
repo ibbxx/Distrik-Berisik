@@ -105,7 +105,7 @@ export function EditorialDetail({ item, collection }: { item: CmsEntry; collecti
   const readingTime = Math.max(1, Math.ceil(item.blocks.reduce((total, block) =>
     total + ('text' in block ? block.text.trim().split(/\s+/).length : 0), 0) / 200))
   return (
-    <article lang={item.language}>
+    <article className='db-story' lang={item.language}>
       <header className='db-page-header'>
         <nav aria-label='Breadcrumb' className='db-breadcrumb'><a href='/'>{copy('Home')}</a><span aria-hidden>/</span>
           <a href={collection === 'articles' ? '/newstrict' : '/research'}>{(collection === 'articles' ? 'Newstrict' : copy('Research'))}</a>
@@ -117,14 +117,18 @@ export function EditorialDetail({ item, collection }: { item: CmsEntry; collecti
         {!!item.corrections.at(-1)?.date && <p>{copy('Diperbarui')} <time dateTime={item.corrections.at(-1)!.date}>{formatDate(item.corrections.at(-1)!.date)}</time></p>}
       </header>
       {item.image && <ContentPhoto image={item.image} />}
-      <ContentBlocks blocks={item.blocks} />
-      {item.disclosure && <section className='db-section'><h2>{copy('Transparansi')}</h2><p>{item.disclosure}</p></section>}
-      {!!item.sources.length && <section className='db-section'><h2>{copy('Sumber')}</h2><ul className='db-bullets'>{item.sources.map((source, index) => <li key={index}><a className='db-text-link' href={source.url}>{source.title}</a></li>)}</ul></section>}
-      {!!item.corrections.length && <section className='db-section'><h2>{copy('Riwayat koreksi')}</h2><ul className='db-bullets'>{item.corrections.map((revision, index) => <li key={index}>{revision.date && <><time dateTime={revision.date}>{formatDate(revision.date)}</time> · </>}{revision.note}</li>)}</ul></section>}
-      {!!related.length && <section className='db-section'><h2>{copy('Artikel terkait')}</h2><ul className='db-bullets'>{related.map(record => <li key={record.id}><a className='db-text-link' href={entryBases.articles + record.slug}>{record.title}</a></li>)}</ul></section>}
-      {author && (author.description || author.image) && <section className='db-section'><h2>{author.title}</h2>
-        {author.image && <ContentPhoto image={author.image} />}{author.description && <p>{author.description}</p>}
-      </section>}
+      <div className='db-story-layout'>
+        <ContentBlocks blocks={item.blocks} />
+        <aside className='db-story-notes' aria-label={copy('Catatan editorial')}>
+          {item.disclosure && <section className='db-section'><h2>{copy('Transparansi')}</h2><p>{item.disclosure}</p></section>}
+          {!!item.sources.length && <section className='db-section'><h2>{copy('Sumber')}</h2><ul className='db-bullets'>{item.sources.map((source, index) => <li key={index}><a className='db-text-link' href={source.url}>{source.title}</a></li>)}</ul></section>}
+          {!!item.corrections.length && <section className='db-section'><h2>{copy('Riwayat koreksi')}</h2><ul className='db-bullets'>{item.corrections.map((revision, index) => <li key={index}>{revision.date && <><time dateTime={revision.date}>{formatDate(revision.date)}</time> · </>}{revision.note}</li>)}</ul></section>}
+          {!!related.length && <section className='db-section'><h2>{copy('Artikel terkait')}</h2><ul className='db-bullets'>{related.map(record => <li key={record.id}><a className='db-text-link' href={entryBases.articles + record.slug}>{record.title}</a></li>)}</ul></section>}
+          {author && (author.description || author.image) && <section className='db-section'><h2>{author.title}</h2>
+            {author.image && <ContentPhoto image={author.image} />}{author.description && <p>{author.description}</p>}
+          </section>}
+        </aside>
+      </div>
     </article>
   )
 }

@@ -61,8 +61,7 @@ export const toolsOverview = [
   { ...findPath, description: 'Jawab empat pertanyaan dan dapatkan langkah berikutnya sebagai kreator, jurnalis, atau organisasi media.' },
   { title: 'Creator DNA', path: '/tools/creator-dna', description: 'Jawab enam pertanyaan untuk melihat kecenderungan berkarya sebagai Investigator, Explainer, atau Commentator.' },
   { title: 'Quality Check', path: '/tools/quality-check', description: 'Tinjau karya dengan enam kriteria editorial, lalu unduh checklist untuk disimpan.' },
-  { title: 'Information Diet', path: '/tools/information-diet', description: 'Hitung perkiraan jam dan hari per tahun yang Anda gunakan untuk mengonsumsi informasi.' },
-  editorialSimulation
+  { title: 'Information Diet', path: '/tools/information-diet', description: 'Hitung perkiraan jam dan hari per tahun yang Anda gunakan untuk mengonsumsi informasi.' }
 ]
 
 export const pathQuestions = [
@@ -89,7 +88,7 @@ export const pathRecommendations = {
   alliance: { title: 'Alliance', description: 'Temukan jejaring kreator dan jurnalis, manfaat keanggotaan individu, serta cara menyiapkan aplikasi.', path: '/alliance', label: 'Jelajahi Alliance' },
   partnership: { title: 'Kemitraan media', description: 'Jajaki bentuk kolaborasi melalui jalur kemitraan dan percakapan institusional.', path: '/support/partnership', label: 'Lihat jalur kemitraan' },
   institutional: { title: 'Pemetaan kebutuhan institusi', description: 'Petakan kebutuhan tim, format, dan audiens. Pelajari Institutional Discovery Session untuk mengetahui langkah selanjutnya.', path: sessionPath, label: 'Lihat informasi sesi' },
-  cjdp: { title: 'Creator Journalism Development Program (CJDP)', description: 'Pelajari rancangan program untuk memperkuat riset, storytelling, dan dampak karya.', path: '/programs/cjdp', label: 'Lihat CJDP' },
+  cjdp: { title: 'Creator Journalism Development Program (CJDP)', description: 'Pelajari fokus program untuk memperkuat riset, storytelling, dan dampak karya.', path: '/programs/cjdp', label: 'Lihat CJDP' },
   contribute: { title: 'Mentoring atau kolaborasi', description: 'Jajaki cara berbagi pengalaman, mendampingi rekan, atau mengembangkan karya bersama melalui Strategic Conversation.', path: sessionPath, label: 'Lihat informasi sesi' },
   starter: { title: 'Panduan untuk memulai', description: 'Ikuti tiga langkah roadmap dan gunakan panduan praktik untuk membangun karya pertama.', path: '/tools', label: 'Jelajahi Tools' }
 }

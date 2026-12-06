@@ -2,20 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowLeft, ArrowRight, Camera, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, FileText, ImagePlus, LayoutDashboard, Layers, LogOut, Save, Settings } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Camera, CheckCircle2, ChevronRight, ClipboardList, ExternalLink, FileText, LayoutDashboard, Layers, LogOut, Save, Settings } from 'lucide-react'
 import Site from '../site'
 import LoginPage from '@/components/ui/login-page'
-import { cmsPublicPaths, collectionKeys, collections, emptySeo, entryBases, photoVariantLimitKb, resolveCmsRoute, routedCollections } from '@/content/cms'
-import type { CmsEntry, CmsSnapshot, Collection, MediaAsset } from '@/content/cms'
+import { cmsPublicPaths, collectionKeys, collections, emptySeo, entryBases, resolveCmsRoute, routedCollections, visibleEntries } from '@/content/cms'
+import type { CmsEntry, CmsSnapshot, Collection, MediaAsset, MediaPlacement } from '@/content/cms'
 import { cmsCatalog } from '@/content/cms-catalog'
-import { Check, EntryEditor, Field, ListEditor, MediaSlots, Select, SeoFields, createRecord } from './admin-fields'
-import type { Library } from './admin-fields'
+import { Check, EntryEditor, Field, ListEditor, MediaSlots, Select, SeoFields, createRecord, slotLabels } from './admin-fields'
+import type { MediaEditor } from './admin-fields'
 import './admin.css'
+import { heroDescription } from '@/content/blueprint'
+import { homeIntro } from '@/content/home'
 
 type Draft = { draft: CmsSnapshot; revision: number; releaseId: string }
 type Release = { id: string; state: 'published' | 'scheduled' | 'cancelled'; scheduledAt: string | null; publishedAt: string | null; createdAt: string; note: string }
 type AdminApi = <T>(path: string, options?: RequestInit) => Promise<T>
-const emptyLibrary: Library = { assets: [], images: {} }
 const projectUrl = import.meta.env.VITE_SUPABASE_URL
 const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 const supabase = projectUrl && publicKey ? createClient(projectUrl, publicKey, {
@@ -23,19 +24,48 @@ const supabase = projectUrl && publicKey ? createClient(projectUrl, publicKey, {
 }) : null
 const tabs = [
   { key: 'overview', label: 'Ringkasan', title: 'Ringkasan situs', description: 'Kelola konten, foto, dan perubahan yang akan terbit.', icon: LayoutDashboard },
-  { key: 'pages', label: 'Halaman', title: 'Teks halaman', description: 'Cari dan ubah teks atau tautan yang tampil di situs.', icon: FileText },
+  { key: 'pages', label: 'Halaman Situs', title: 'Halaman situs', description: 'Cari dan ubah teks atau tautan yang tampil di situs.', icon: FileText },
   { key: 'records', label: 'Koleksi', title: 'Koleksi editorial', description: 'Kelola artikel, program, profil kreator, dan koleksi lainnya.', icon: Layers },
-  { key: 'media', label: 'Foto', title: 'Kelola foto', description: 'Unggah foto ke pustaka atau ganti foto pada halaman situs.', icon: Camera },
+  { key: 'media', label: 'Media', title: 'Kelola media', description: 'Unggah gambar langsung di lokasi tampilnya.', icon: Camera },
   { key: 'settings', label: 'Pengaturan', title: 'Pengaturan situs', description: 'Atur kontak, menu, dan informasi halaman untuk mesin pencari.', icon: Settings },
   { key: 'publish', label: 'Penerbitan', title: 'Penerbitan', description: 'Periksa perubahan draf sebelum menerbitkannya ke situs publik.', icon: ClipboardList }
 ] as const
 type Tab = (typeof tabs)[number]['key']
 const dateTimeWib = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })
 const pageNames: Record<string, string> = {
-  Home: 'Beranda', 'Hero Elias': 'Hero Beranda', About: 'Tentang', Programs: 'Program',
-  Research: 'Riset', Tools: 'Alat interaktif', Contact: 'Kontak'
+  Home: 'Direktori Beranda', 'Hero Elias': 'Pengantar Beranda', About: 'Tentang DB', Programs: 'Halaman Program',
+  Research: 'Riset', Tools: 'Panduan alat', Contact: 'Kontak', Insights: 'Halaman Newstrict',
+  'Koleksi editorial': 'Teks bersama artikel', Foto: 'Keterangan foto lama'
 }
 const pageName = (group: string) => pageNames[group] ?? group
+const pages: { label: string; path?: string; groups: string[]; media?: string[]; collections?: Collection[] }[] = [
+  { label: 'Beranda', path: '/', groups: ['Hero Elias', 'Home'], media: ['hero-portrait', 'home-story'] },
+  { label: 'Tentang DB', path: '/about', groups: ['About', 'Manifesto', 'Find Your Voice'], media: ['about-archive'] },
+  { label: 'Alliance', path: '/alliance', groups: ['Alliance', 'Segmen Alliance', 'Discovery Sessions', 'Join Us'], media: ['alliance-fieldwork'] },
+  { label: 'Program', path: '/programs', groups: ['Programs', 'Detail Program'], media: ['programs-documentation'], collections: ['programs'] },
+  { label: 'Alat', path: '/tools', groups: ['Tools', 'Find Your Path', 'Creator DNA', 'Quality Check', 'Information Diet'], collections: ['resources'] },
+  { label: 'Newstrict', path: '/newstrict', groups: ['Insights', 'Koleksi editorial'], media: ['insights-editorial'], collections: ['articles', 'rubrics', 'authors', 'opportunities'] },
+  { label: 'Riset', path: '/research', groups: ['Research'], media: ['research-fieldwork'], collections: ['publications', 'projects'] },
+  { label: 'Jejaring Kreator', path: '/creator-network', groups: ['Direktori Kreator', 'Profil Kreator'], collections: ['creators'] },
+  { label: 'Dukungan', path: '/support', groups: ['Support Us'] },
+  { label: 'Kontak', path: '/contact', groups: ['Contact'] },
+  { label: 'Ekosistem', path: '/ecosystem', groups: [] },
+  { label: 'LEGACY', path: '/legacy', groups: [] },
+  { label: 'Our People', path: '/people', groups: [] },
+  { label: '100 Voices', path: '/100-voices', groups: [] },
+  { label: 'Teks bersama', groups: ['Navigasi', 'Footer', 'Umum'] },
+  { label: 'Teks Lama', groups: [] },
+]
+const homeLinks = new Set(['Find Your Path', 'Alliance', 'Tools'])
+const legacyKeys = new Set(['Draf pesan kontak', 'Unduhan draf dimulai. Data belum dikirim.', 'Email resmi menyusul.',
+  'Kanal kemitraan menyusul.', 'Tautan akun resmi menyusul.', 'In Development',
+  'Jadwal, persyaratan, mentor, mitra, biaya, pendanaan, dan kanal pendaftaran menunggu konfirmasi.'])
+const parts = (name: string, initial: string) => {
+  if (name === 'Hero Elias') return initial === heroDescription ? 'current' : 'legacy'
+  if (name === 'Home') return homeLinks.has(initial) ? 'current' : 'legacy'
+  return pages.some(page => page.groups.includes(name)) && !legacyKeys.has(initial) &&
+    !/menyusul|simulasi|unduh draf|menunggu konfirmasi|contoh/i.test(initial) ? 'current' : 'legacy'
+}
 
 class AdminRequestError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
@@ -107,58 +137,83 @@ function DraftPreview({ api }: { api: AdminApi }) {
   </div>
 }
 
-function PageEditor({ snapshot, saved, update, group, setGroup }: {
-  snapshot: CmsSnapshot; saved: CmsSnapshot; update: (snapshot: CmsSnapshot) => void; group: string; setGroup: (group: string) => void
+function PageEditor({ snapshot, saved, update, page, setPage, onMedia, onCollection, onSeo, onPreview, onSettings }: {
+  snapshot: CmsSnapshot; saved: CmsSnapshot; update: (snapshot: CmsSnapshot) => void;
+  page: typeof pages[number]; setPage: (label: string) => void;
+  onMedia: (slots: string[]) => void; onCollection: (key: Collection) => void; onSeo: (path: string) => void; onPreview: (path: string) => void; onSettings: (view: SettingsView) => void
 }) {
+  const legacy = page.label === 'Teks Lama'
+  const groups = legacy ? Object.keys(cmsCatalog).filter(name => Object.keys(cmsCatalog[name]).some(initial => parts(name, initial) === 'legacy')) : page.groups
+  const [selected, setSelected] = useState('')
+  const group = groups.includes(selected) ? selected : groups[0] ?? ''
   const [query, setQuery] = useState('')
-  const [limit, setLimit] = useState(24)
+  const [all, setAll] = useState(false)
+  const [limit, setLimit] = useState(12)
   const needle = query.trim().toLocaleLowerCase('id')
-  const groups = Object.keys(cmsCatalog).sort((a, b) => pageName(a).localeCompare(pageName(b), 'id'))
-  const fields = (needle ? groups : [group]).flatMap(name => Object.entries(cmsCatalog[name] ?? {}).flatMap(([initial, type]) => {
-    const value = snapshot.copy[name]?.[initial] ?? initial
-    return !needle || [pageName(name), initial, saved.copy[name]?.[initial] ?? initial].join(' ').toLocaleLowerCase('id').includes(needle)
-      ? [{ group: name, initial, type, value }] : []
+  const names = needle && all ? Object.keys(cmsCatalog) : [group]
+  const fields = names.flatMap(name => Object.entries(cmsCatalog[name] ?? {}).flatMap(([initial, type]) => {
+    if (parts(name, initial) !== (legacy ? 'legacy' : 'current')) return []
+    const fallback = name === 'Hero Elias' && initial === heroDescription ? homeIntro : initial
+    const value = snapshot.copy[name]?.[initial] ?? fallback
+    return !needle || [pageName(name), initial, value, saved.copy[name]?.[initial]].join(' ').toLocaleLowerCase('id').includes(needle)
+      ? [{ group: name, initial, type, value, fallback }] : []
   }))
 
   function edit(name: string, initial: string, value: string) {
     const copy = { ...snapshot.copy, [name]: { ...snapshot.copy[name], [initial]: value } }
-    if (value === initial) delete copy[name][initial]
+    if (value === initial || name === 'Hero Elias' && initial === heroDescription && value === homeIntro) delete copy[name][initial]
     if (Object.keys(copy[name]).length === 0) delete copy[name]
     update({ ...snapshot, copy })
   }
 
   return <section className='admin-card'>
-    <div className='admin-fields-grid'>
-      <Select label='Bagian situs' value={group} onChange={value => { setGroup(value); setQuery(''); setLimit(24) }}
-        options={groups.map(name => ({ value: name, label: pageName(name) }))} />
-      <Field type='search' label='Cari di seluruh situs' placeholder='Ketik judul atau potongan teks'
-        value={query} onChange={value => { setQuery(value); setLimit(24) }} />
+    <Select label='Halaman atau area situs' value={page.label} onChange={label => { setSelected(''); setQuery(''); setLimit(12); setPage(label) }}
+      options={pages.map(item => ({ value: item.label, label: item.label }))} />
+    <div className='admin-actions'>
+      {page.path && <><a href={page.path} target='_blank' rel='noreferrer'>Lihat halaman</a>
+        <button type='button' onClick={() => onSeo(page.path!)}>Edit SEO</button>
+        <button type='button' onClick={() => onPreview(page.path!)}>Pratinjau draf</button></>}
+      {(page.label === 'Beranda' || page.label === 'Teks bersama') && <button type='button' onClick={() => page.label === 'Beranda' ? setPage('Teks bersama') : onSettings('menu')}>{page.label === 'Beranda' ? 'Nama merek dan teks bersama' : 'Menu dan footer'}</button>}
+      {(page.label === 'Alliance' || page.label === 'Kontak') && <button type='button' onClick={() => onSettings('contact')}>Kontak dan kanal resmi</button>}
+      {page.media && <button type='button' onClick={() => onMedia(page.media!)}>Foto halaman</button>}
+      {page.collections?.map(key => <button key={key} type='button' onClick={() => onCollection(key)}>{collections[key]}</button>)}
     </div>
+    {legacy && <p className='admin-muted'>Isian historis. Sebagian teks ini sudah tidak tampil di situs.</p>}
+    {!groups.length && <p className='admin-muted'>Isi halaman ini dikelola lewat kode. Metadata dapat diedit dari panel.</p>}
+    {Boolean(groups.length) && <>
+      <div className='admin-fields-grid'>
+        {groups.length > 1 && <Select label='Bagian teks' value={group} onChange={value => { setSelected(value); setQuery(''); setLimit(12) }}
+          options={groups.map(name => ({ value: name, label: pageName(name) }))} />}
+        <Field type='search' label='Cari teks' placeholder='Judul atau potongan teks' value={query}
+          onChange={value => { setQuery(value); setLimit(12) }} />
+      </div>
+      <Check label='Cari di semua kelompok teks' checked={all} onChange={value => { setAll(value); setLimit(12) }} />
     <div className='admin-section-heading'>
       <h2>{needle ? 'Hasil pencarian' : pageName(group)}</h2>
       <span className='admin-muted' role='status'>{fields.length} isian</span>
     </div>
     <div className='admin-copy-list'>
-      {fields.slice(0, limit).map(({ group: name, initial, type, value }) => {
-        const edited = value !== initial
+      {fields.slice(0, limit).map(({ group: name, initial, type, value, fallback }) => {
+        const edited = value !== fallback
         const caption = initial.trim()
         const label = caption.length > 100 ? caption.slice(0, 100).trimEnd() + '…' : caption
         return <div className='admin-copy-item' key={JSON.stringify([name, initial])}>
           {needle && <p className='admin-muted admin-field-context'>{pageName(name)}</p>}
-          <Field label={type === 'link' ? 'Tautan · ' + label : label} value={value}
+          <Field label={initial === heroDescription ? 'Pengantar hero' : type === 'link' ? 'Tautan · ' + label : label} value={value}
             multiline={type === 'text' && initial.length > 70}
             onChange={value => edit(name, initial, value)} />
-          {edited && <button type='button' className='admin-text-button' onClick={() => edit(name, initial, initial)}>Kembalikan teks awal</button>}
+          {edited && <button type='button' className='admin-text-button' onClick={() => edit(name, initial, fallback)}>Kembalikan teks awal</button>}
         </div>
       })}
       {fields.length === 0 && <p className='admin-empty'>Tidak ada isian yang cocok. Coba kata kunci lain.</p>}
     </div>
-    {fields.length > limit && <button type='button' className='admin-fit' onClick={() => setLimit(limit + 24)}>Tampilkan lebih banyak</button>}
+    {fields.length > limit && <button type='button' className='admin-fit' onClick={() => setLimit(limit + 12)}>Tampilkan lebih banyak</button>}
+    </>}
   </section>
 }
 
-function Records({ snapshot, active, update, library, collection, setCollection, selected, setSelected }: {
-  snapshot: CmsSnapshot; active: CmsSnapshot; update: (snapshot: CmsSnapshot) => void; library: Library
+function Records({ snapshot, active, update, media, collection, setCollection, selected, setSelected }: {
+  snapshot: CmsSnapshot; active: CmsSnapshot; update: (snapshot: CmsSnapshot) => void; media: MediaEditor
   collection: Collection; setCollection: (value: Collection) => void; selected: string; setSelected: (value: string) => void
 }) {
   const [query, setQuery] = useState('')
@@ -170,6 +225,7 @@ function Records({ snapshot, active, update, library, collection, setCollection,
   const apply = (next: CmsEntry[]) => update({ ...snapshot, collections: { ...snapshot.collections, [collection]: next } })
   const previous = new Map(active.collections[collection].map(item => [item.id, item]))
   const needle = query.trim().toLocaleLowerCase('id')
+  const visible = new Set(visibleEntries(snapshot, collection).map(item => item.id))
   const filtered = rows.filter(item => (item.title + ' ' + item.slug).toLocaleLowerCase('id').includes(needle))
 
   function openRecord(id: string) {
@@ -191,7 +247,7 @@ function Records({ snapshot, active, update, library, collection, setCollection,
       <span className='admin-muted'>{collections[collection]}</span>
     </div>
     <h2 ref={titleRef} tabIndex={-1}>{record.title || 'Entri baru'}</h2>
-    <EntryEditor key={record.id} item={record} collection={collection} snapshot={snapshot} library={library}
+    <EntryEditor key={record.id} item={record} collection={collection} snapshot={snapshot} media={media}
       slugLocked={previous.has(record.id)}
       onChange={replacement => apply(rows.map(item => item.id === replacement.id ? replacement : item))} />
     <details className='admin-details'>
@@ -226,11 +282,11 @@ function Records({ snapshot, active, update, library, collection, setCollection,
       {filtered.slice(0, limit).map(item => {
         const old = previous.get(item.id)
         const changed = JSON.stringify(old) !== JSON.stringify(item)
-        const label = item.archived ? (changed ? 'Arsip di draf' : 'Diarsipkan') : !old ? 'Draf baru' : changed ? 'Ada perubahan' : 'Sudah terbit'
+        const label = item.archived ? (changed ? 'Arsip di draf' : 'Diarsipkan') : !visible.has(item.id) ? 'Ditahan dari situs' : !old ? 'Draf baru' : changed ? 'Ada perubahan' : 'Sudah terbit'
         return <li key={item.id}>
           <button type='button' className='admin-record-button' onClick={() => openRecord(item.id)}>
             <span><strong>{item.title || item.slug || 'Entri tanpa judul'}</strong>{item.title && item.slug && <small>{item.slug}</small>}</span>
-            <span className='admin-badge' data-tone={!changed && !item.archived ? 'ok' : changed ? 'pending' : undefined}>{label}</span>
+            <span className='admin-badge' data-tone={!changed && visible.has(item.id) ? 'ok' : changed ? 'pending' : undefined}>{label}</span>
             <ChevronRight size={17} aria-hidden />
           </button>
         </li>
@@ -240,8 +296,11 @@ function Records({ snapshot, active, update, library, collection, setCollection,
   </section>
 }
 
-function SettingsPanel({ snapshot, update, library }: { snapshot: CmsSnapshot; update: (snapshot: CmsSnapshot) => void; library: Library }) {
-  const [route, setRoute] = useState('/')
+type SettingsView = 'contact' | 'menu' | 'seo'
+function SettingsPanel({ snapshot, update, media, view, setView, route, setRoute }: {
+  snapshot: CmsSnapshot; update: (snapshot: CmsSnapshot) => void; media: MediaEditor;
+  view: SettingsView; setView: (view: SettingsView) => void; route: string; setRoute: (route: string) => void
+}) {
   const paths = cmsPublicPaths(snapshot).filter(path => !routedCollections.some(collection => path.startsWith(entryBases[collection])))
   const contact = snapshot.contact
   const links = (title: string, rows: CmsSnapshot['navigation'], onChange: (rows: CmsSnapshot['navigation']) => void) => (
@@ -252,7 +311,10 @@ function SettingsPanel({ snapshot, update, library }: { snapshot: CmsSnapshot; u
       </div>} />
   )
   return <div className='admin-stack'>
-    <section className='admin-card'>
+    <Select label='Bagian pengaturan' value={view} onChange={value => setView(value as SettingsView)}
+      options={[{ value: 'contact', label: 'Kontak dan kanal resmi' }, { value: 'menu', label: 'Menu dan footer' },
+        { value: 'seo', label: 'SEO halaman' }]} />
+    {view === 'contact' && <section className='admin-card'>
       <h2>Kontak dan kanal resmi</h2>
       <div className='admin-fields-grid'>{([
         ['email', 'Email umum'], ['partnershipEmail', 'Email kemitraan'], ['registrationUrl', 'Tautan pendaftaran resmi'],
@@ -260,8 +322,8 @@ function SettingsPanel({ snapshot, update, library }: { snapshot: CmsSnapshot; u
       ] as const).map(([key, label]) => <Field label={label} key={key} value={contact[key] ?? ''}
         onChange={value => update({ ...snapshot, contact: { ...contact, [key]: value } })} />)}</div>
       {links('Media sosial', contact.social, social => update({ ...snapshot, contact: { ...contact, social } }))}
-    </section>
-    <section className='admin-card'>
+    </section>}
+    {view === 'menu' && <section className='admin-card'>
       <h2>Menu situs</h2>
       <details className='admin-details'><summary>Menu utama</summary>
         {links('Tautan menu', snapshot.navigation, navigation => update({ ...snapshot, navigation }))}
@@ -269,15 +331,15 @@ function SettingsPanel({ snapshot, update, library }: { snapshot: CmsSnapshot; u
       <details className='admin-details'><summary>Menu bawah (footer)</summary>
         {links('Tautan footer', snapshot.footer, footer => update({ ...snapshot, footer }))}
       </details>
-    </section>
-    <section className='admin-card'>
+    </section>}
+    {view === 'seo' && <section className='admin-card'>
       <h2>Metadata halaman</h2>
       <Select label='Pilih halaman' value={route} onChange={setRoute} options={paths.map(path => ({
         value: path, label: path === '/' ? 'Beranda' : resolveCmsRoute(snapshot, path)?.title || path
       }))} />
-      <SeoFields value={snapshot.seo[route] ?? emptySeo} library={library}
+      <SeoFields value={snapshot.seo[route] ?? emptySeo} media={media}
         onChange={value => update({ ...snapshot, seo: { ...snapshot.seo, [route]: value } })} />
-    </section>
+    </section>}
   </div>
 }
 
@@ -297,24 +359,34 @@ function changeGroups(snapshot: CmsSnapshot, active: CmsSnapshot) {
     }
     return []
   })
+  for (const slot of new Set([...Object.keys(active.photos), ...Object.keys(snapshot.photos)])) {
+    if (changed(snapshot.photos[slot], active.photos[slot])) groups.push('Foto · ' + (slotLabels[slot] ?? slot))
+  }
+  for (const path of new Set([...Object.keys(active.seo), ...Object.keys(snapshot.seo)])) {
+    if (changed(snapshot.seo[path], active.seo[path])) groups.push('SEO · ' + (path === '/' ? 'Beranda' : resolveCmsRoute(snapshot, path)?.title ?? path))
+  }
   for (const [key, label] of [
-    ['photos', 'Penempatan foto'], ['seo', 'Metadata halaman'], ['navigation', 'Navigasi'], ['footer', 'Footer'], ['contact', 'Kontak']
+    ['navigation', 'Navigasi'], ['footer', 'Footer'], ['contact', 'Kontak']
   ] as const) if (changed(snapshot[key], active[key])) groups.push(label)
   return [...copy, ...groups]
 }
 
 function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; uploadLimitMb: number }) {
   const [tab, setTab] = useState<Tab>('overview')
-  const [pageGroup, setPageGroup] = useState('Home')
+  const [pageLabel, setPageLabel] = useState('Beranda')
+  const page = pages.find(item => item.label === pageLabel) ?? pages[0]
+  const [settingsView, setSettingsView] = useState<SettingsView>('contact')
+  const [seoRoute, setSeoRoute] = useState('/')
   const [collection, setCollection] = useState<Collection>('articles')
   const [selectedRecord, setSelectedRecord] = useState('')
-  const [mediaView, setMediaView] = useState<'library' | 'placements'>('library')
+  const [mediaView, setMediaView] = useState<'placements' | 'identity'>('placements')
+  const [mediaFilter, setMediaFilter] = useState<string[]>([])
   const headingRef = useRef<HTMLHeadingElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
   const [saved, setSaved] = useState<Draft | null>(null)
   const [working, setWorking] = useState<CmsSnapshot | null>(null)
   const [active, setActive] = useState<CmsSnapshot | null>(null)
-  const [library, setLibrary] = useState<Library>(emptyLibrary)
+  const [images, setImages] = useState<Record<string, string>>({})
   const [releases, setReleases] = useState<Release[]>([])
   const [previewPath, setPreviewPath] = useState('/')
   const [preview, setPreview] = useState<{ path: string; revision: number } | null>(null)
@@ -332,13 +404,13 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
     const draft = await api<Draft>('draft')
     const [published, history, media] = await Promise.all([
       api<{ snapshot: CmsSnapshot }>('published'),
-      api<{ releases: Release[] }>('releases'), api<Library>('media')
+      api<{ releases: Release[] }>('releases'), api<{ images: Record<string, string> }>('media')
     ])
     setSaved(draft)
     if (!keepWorking) setWorking(draft.draft)
     setActive(published.snapshot)
     setReleases(history.releases)
-    setLibrary(media)
+    setImages(media.images)
   }, [api])
 
   useEffect(() => { void reload(false).catch(setError) }, [reload])
@@ -380,12 +452,20 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
     setStatus(restoreId ? 'Versi lama terbit kembali.' : date ? 'Penerbitan dijadwalkan.' : 'Perubahan sudah terbit.')
   }
 
-  async function upload(file: File) {
+  async function upload(file: File, apply: (placement: MediaPlacement) => void) {
     if (file.size > uploadLimitMb * 1024 * 1024) throw new Error('Ukuran foto maksimum ' + uploadLimitMb + ' MB.')
-    const result = await api<{ asset: MediaAsset; images: Record<string, string> }>('media?name=' + encodeURIComponent(file.name), { method: 'POST', body: file })
-    setLibrary(current => ({ assets: [result.asset, ...current.assets], images: { ...current.images, ...result.images } }))
-    setStatus('Foto tersedia di pustaka. Buka Foto halaman untuk menempatkannya.')
+    const { asset, images: uploadedImages } = await api<{ asset: MediaAsset; images: Record<string, string> }>(
+      'media?name=' + encodeURIComponent(file.name), { method: 'POST', body: file }
+    )
+    setImages(current => ({ ...current, ...uploadedImages }))
+    apply({
+      assetId: asset.id, width: asset.width, height: asset.height,
+      alt: '', caption: '', credit: '', creditUrl: '', x: 50, y: 50
+    })
+    setStatus('Foto terpasang. Isi teks alternatif, lalu simpan draf.')
   }
+
+  const media: MediaEditor = { images, upload: (file, apply) => void perform(() => upload(file, apply)) }
 
   function navigate(next: Tab) {
     if (next === tab) return
@@ -407,12 +487,12 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
 
   return <div className='admin-theme admin-shell'>
     <aside className='admin-sidebar'>
-      <button type='button' className='admin-wordmark' onClick={() => navigate('overview')}>
+      <button type='button' className='admin-wordmark' disabled={busy} onClick={() => navigate('overview')}>
         <span className='admin-brand-mark' aria-hidden>DB</span>
         <span><strong>Distrik Berisik</strong><small>Panel admin</small></span>
       </button>
       <nav aria-label='Panel admin' className='admin-nav'>
-        {tabs.map(({ key, label, icon: Icon }) => <button type='button' key={key} aria-current={key === tab ? 'page' : undefined}
+        {tabs.map(({ key, label, icon: Icon }) => <button type='button' key={key} disabled={busy} aria-current={key === tab ? 'page' : undefined}
           onClick={() => navigate(key)}><Icon size={18} aria-hidden />{label}</button>)}
       </nav>
       <div className='admin-account'>
@@ -438,80 +518,61 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
       </div>}
       {!working || !saved || !active ? !error && <p className='admin-empty' role='status'>Memuat ruang kerja…</p> : <fieldset className='admin-work-fieldset' disabled={busy}>
         <legend className='admin-visually-hidden'>{section.title}</legend>
-        {tab === 'overview' && <div className='admin-stack'>
-          <section className='admin-card admin-overview-status'>
+                {tab === 'overview' && <div className='admin-overview'>
+          <section className='admin-overview-content'>
+            <h2>Kelola konten</h2>
+            <ul className='admin-shortcuts'>
+              <li><button type='button' className='admin-shortcut' onClick={() => { setPageLabel('Beranda'); navigate('pages') }}>
+                <FileText size={18} aria-hidden /><span><strong>Beranda</strong><small>Pengantar, grafis hero, dan direktori</small></span><ChevronRight size={16} aria-hidden />
+              </button></li>
+              <li><button type='button' className='admin-shortcut' onClick={() => { setCollection('articles'); setSelectedRecord(''); navigate('records') }}>
+                <Layers size={18} aria-hidden /><span><strong>Artikel Newstrict</strong><small>Judul, isi, foto, dan informasi penerbitan</small></span><ChevronRight size={16} aria-hidden />
+              </button></li>
+              <li><button type='button' className='admin-shortcut' onClick={() => { setCollection('programs'); setSelectedRecord(''); navigate('records') }}>
+                <Layers size={18} aria-hidden /><span><strong>Koleksi Program</strong><small>Daftar program, sampul, dan tautan pendaftaran</small></span><ChevronRight size={16} aria-hidden />
+              </button></li>
+              <li><button type='button' className='admin-shortcut' onClick={() => navigate('media')}>
+                <Camera size={18} aria-hidden /><span><strong>Media situs</strong><small>Foto halaman, favicon, dan logo masuk</small></span><ChevronRight size={16} aria-hidden />
+              </button></li>
+            </ul>
+          </section>
+          <section className='admin-overview-status'>
             <div>
+              <h2>Status penerbitan</h2>
               <span className='admin-badge' data-tone={dirty || changes.length ? 'pending' : 'ok'}>
                 {dirty ? 'Draf belum disimpan' : changes.length ? 'Draf siap ditinjau' : 'Draf dan situs publik sama'}
               </span>
-              <h2>{changes.length ? changes.length + ' bagian berbeda dari situs publik' : 'Tidak ada perubahan untuk diterbitkan'}</h2>
+              <p className='admin-overview-count'>{changes.length ? changes.length + ' bagian berbeda dari situs publik' : 'Tidak ada perubahan untuk diterbitkan'}</p>
               {pending?.scheduledAt
                 ? <p className='admin-muted'>Terbit terjadwal pada {dateTimeWib.format(new Date(pending.scheduledAt))} WIB.</p>
                 : latest?.publishedAt && <p className='admin-muted'>Terakhir terbit {dateTimeWib.format(new Date(latest.publishedAt))} WIB.</p>}
             </div>
-            <button type='button' className='admin-fit' onClick={() => navigate('publish')}>Buka penerbitan <ArrowRight size={16} aria-hidden /></button>
-          </section>
-          <section className='admin-stack'>
-            <h2>Kelola konten</h2>
-            <div className='admin-shortcuts'>
-              {tabs.filter(item => item.key !== 'overview' && item.key !== 'publish').map(({ key, title, description, icon: Icon }) =>
-                <button type='button' key={key} className='admin-shortcut' onClick={() => navigate(key)}>
-                  <span className='admin-shortcut-icon'><Icon size={20} aria-hidden /></span>
-                  <span><strong>{title}</strong><small>{description}</small></span>
-                  <ArrowRight size={16} aria-hidden />
-                </button>)}
-            </div>
+            <button type='button' className='admin-text-button' onClick={() => navigate('publish')}>Buka penerbitan <ArrowRight size={16} aria-hidden /></button>
           </section>
         </div>}
-        {tab === 'pages' && <PageEditor snapshot={working} saved={saved.draft} update={setWorking} group={pageGroup} setGroup={setPageGroup} />}
-        {tab === 'records' && <Records snapshot={working} active={active} update={setWorking} library={library}
+        {tab === 'pages' && <PageEditor page={page} setPage={setPageLabel} snapshot={working} saved={saved.draft} update={setWorking}
+          onMedia={slots => { setMediaFilter(slots); setMediaView('placements'); navigate('media') }}
+          onCollection={key => { setCollection(key); setSelectedRecord(''); navigate('records') }}
+          onSeo={path => { setSeoRoute(path); setSettingsView('seo'); navigate('settings') }}
+          onSettings={view => { setSettingsView(view); navigate('settings') }}
+          onPreview={path => { setPreviewPath(path); navigate('publish'); void perform(async () => {
+            const draft = await save(); setPreview({ path, revision: draft.revision })
+          }) }} />}
+        {tab === 'records' && <Records snapshot={working} active={active} update={setWorking} media={media}
           collection={collection} setCollection={setCollection} selected={selectedRecord} setSelected={setSelectedRecord} />}
-        {tab === 'settings' && <SettingsPanel snapshot={working} update={setWorking} library={library} />}
+        {tab === 'settings' && <SettingsPanel snapshot={working} update={setWorking} media={media} view={settingsView} setView={setSettingsView} route={seoRoute} setRoute={setSeoRoute} />}
         {tab === 'media' && <div className='admin-stack'>
           <div className='admin-switcher' role='group' aria-label='Tampilan foto'>
-            <button type='button' aria-pressed={mediaView === 'library'} onClick={() => setMediaView('library')}>Pustaka foto</button>
-            <button type='button' aria-pressed={mediaView === 'placements'} onClick={() => setMediaView('placements')}>Foto halaman</button>
+            <button type='button' aria-pressed={mediaView === 'placements'} onClick={() => { setMediaFilter([]); setMediaView('placements') }}>Foto halaman</button>
+            <button type='button' aria-pressed={mediaView === 'identity'} onClick={() => setMediaView('identity')}>Identitas situs</button>
           </div>
-          {mediaView === 'library' ? <section className='admin-card'>
-            <div className='admin-section-heading'>
-              <div>
-                <h2>Pustaka foto</h2>
-                <p className='admin-muted'>{library.assets.length} foto · JPEG, PNG, WebP · Unggahan maks. {uploadLimitMb} MB</p>
-                <p className='admin-muted'>Foto otomatis dikompres menjadi WebP, maks. {photoVariantLimitKb} KB per versi untuk situs.</p>
-              </div>
-              <label className='admin-upload admin-primary'>
-                <ImagePlus size={18} aria-hidden />Unggah foto
-                <input type='file' className='admin-visually-hidden' aria-label='Unggah foto' accept='image/jpeg,image/png,image/webp' onChange={event => {
-                  const file = event.target.files?.[0]
-                  event.target.value = ''
-                  if (file) void perform(() => upload(file))
-                }} />
-              </label>
-            </div>
-            {library.assets.length ? <div className='admin-library'>
-              {library.assets.map(asset => <article className='admin-library-item' key={asset.id}>
-                {library.images[asset.id]
-                  ? <img src={library.images[asset.id]} alt='' loading='lazy' />
-                  : <div className='admin-photo-placeholder'><Camera size={22} aria-hidden /><span>Pratinjau tidak tersedia</span></div>}
-                <div className='admin-library-info'>
-                  <strong>{asset.name}</strong>
-                  <p className='admin-muted'>{asset.width} × {asset.height} px</p>
-                  <button type='button' className='admin-text-button admin-danger' onClick={() => {
-                    if (window.confirm('Hapus “' + asset.name + '” dari pustaka?')) void perform(async () => {
-                      await api('media/' + asset.id, { method: 'DELETE' })
-                      setLibrary(current => ({ ...current, assets: current.assets.filter(item => item.id !== asset.id) }))
-                      setStatus('Foto dihapus.')
-                    })
-                  }}>Hapus foto<span className='admin-visually-hidden'> {asset.name}</span></button>
-                </div>
-              </article>)}
-            </div> : <p className='admin-empty'>Pustaka masih kosong. Unggah foto pertama untuk mulai.</p>}
-          </section> : <section className='admin-card'>
-            <h2>Foto pada halaman situs</h2>
-            <p className='admin-muted'>Pilih lokasi untuk mengganti foto. Foto utama artikel dan profil dikelola lewat Koleksi.</p>
-            {!library.assets.length && <button type='button' className='admin-fit' onClick={() => setMediaView('library')}>Buka pustaka untuk unggah foto</button>}
-            <MediaSlots snapshot={working} onChange={setWorking} library={library} />
-          </section>}
+          <section className='admin-card'>
+            <h2>{mediaView === 'identity' ? 'Identitas situs' : 'Foto pada halaman situs'}</h2>
+            {mediaView === 'placements' && <p className='admin-muted'>Foto utama artikel, sampul buku program, dan potret dikelola di Koleksi.</p>}
+            <p className='admin-muted'>Pilih lokasi, lalu unggah langsung. JPEG, PNG, atau WebP hingga {uploadLimitMb} MB.</p>
+            <MediaSlots snapshot={working} onChange={setWorking} media={media}
+              slots={mediaView === 'identity' ? ['favicon', 'admin-login-logo'] : mediaFilter} />
+          </section>
         </div>}
         {tab === 'publish' && <div className='admin-stack'>
           <section className='admin-card'>

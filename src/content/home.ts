@@ -13,15 +13,15 @@ const programPreviews: Partial<Record<string, Omit<EliasBook, 'label' | 'title' 
     art: 'sunrise',
     colors: { cover: 'var(--db-paper)', type: 'var(--db-ink)', spine: 'var(--db-signal)' },
     chapterTitle: 'CJDP',
-    text: 'Strengthen Your Craft. Rancangan 30 hari program dan 90 hari tindak lanjut.'
+    text: 'Bangun keterampilan riset, verifikasi, dan penceritaan.'
   },
   'm-score': {
     coverLines: ['M-Score'],
     topics: [],
     art: 'lamp',
     colors: { cover: 'var(--db-paper)', type: 'var(--db-ink)', spine: 'var(--db-signal)' },
-    chapterTitle: 'In Development',
-    text: 'Definisi, metode, peserta, dan output M-Score menunggu konfirmasi.'
+    chapterTitle: 'M-Score',
+    text: ''
   },
   'media-exchange': {
     coverLines: ['Media', 'Ex-', 'change'],
@@ -51,10 +51,12 @@ export const NETWORK_BOOKS = roles.map(({ name, coverLines, description }): Elia
   title: name,
   href: creatorLink(name),
   coverLines: [...coverLines],
-  topics: ['INCN', 'Profil menyusul'],
+  topics: ['INCN'],
   art: 'days',
   colors: { cover: 'var(--db-paper)', type: 'var(--db-ink)', spine: 'var(--db-signal)' },
   chapter: 'Indonesia News Creator Network',
   chapterTitle: 'Direktori',
-  text: `${description} Profil resmi menyusul.`
+  text: description
 }))
+
+export const homeIntro = 'Ruang belajar dan berkolaborasi bagi kreator, jurnalis, dan media.'

@@ -3,14 +3,50 @@ import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import test from 'node:test'
 import sharp from 'sharp'
-import { cmsPublicPaths, newEntry, publicContact, publicMenus, resolveCmsRoute, seedCms } from '../src/content/cms.ts'
+import { cmsMedia, cmsPublicPaths, mediaUrl, newEntry, publicContact, publicMenus, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
 import { foundingSeats } from '../src/content/district.ts'
 import { overview, sitePages } from '../src/content/site.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
 import { supabaseCmsServices } from '../server/cms-http.ts'
 import { validatePublication } from '../server/cms-store.ts'
+import { createCmsRequestHandler } from '../server/cms-server.ts'
 
-test('seed CMS mempertahankan rute lama, alias, dan profil placeholder', () => {
+test('gambar merek dan sampul dari rilis tersedia melalui server publik', async () => {
+  const snapshot = structuredClone(seedCms)
+  const image = () => ({ assetId: randomUUID(), alt: 'Gambar uji', caption: '', credit: '', creditUrl: '', x: 50, y: 50 })
+  const favicon = snapshot.photos.favicon = image()
+  const logo = snapshot.photos['admin-login-logo'] = image()
+  const cover = snapshot.collections.programs[0].program.bookCover = image()
+  const published = cmsSchema.parse(snapshot)
+  assert.deepEqual(cmsMedia(published).map(item => item.assetId), [favicon.assetId, logo.assetId, cover.assetId])
+
+  const handle = await createCmsRequestHandler({
+    origin: 'http://localhost',
+    template: '<html lang="id"><head><link rel="icon" type="image/png" href="/image.png" /></head><body></body></html>',
+    store: { publicVersion: async () => ({ id: 'published', snapshot: published }) },
+    services: { download: async () => new Blob(['image']) }
+  })
+  function get(url) {
+    return new Promise(resolve => {
+      let status
+      handle({ url, method: 'GET', headers: {} }, {
+        setHeader() {}, writeHead(code) { status = code }, end(body) { resolve({ status, body }) }
+      })
+    })
+  }
+  for (const path of cmsPublicPaths(published)) assert.equal((await get(path)).status, 200, path)
+  assert.equal((await get('/tools/editorial-simulation')).status, 301)
+  assert.equal((await get('/programs/m-score')).status, 302)
+  assert.equal((await get('/creator-network/explainer')).status, 302)
+  assert.doesNotMatch((await get('/sitemap.xml')).body, /m-score|editorial-simulation|creator-network\//)
+  assert.doesNotMatch((await get('/')).body, /"slug":"(?:m-score|investigator|explainer|commentator)"/)
+  assert((await get('/')).body.includes('href="' + mediaUrl(favicon.assetId, 480) + '"'))
+  assert((await get('/admin')).body.includes('name="db-login-logo" content="' + mediaUrl(logo.assetId, 480) + '"'))
+  assert.equal((await get(mediaUrl(cover.assetId))).status, 200)
+  assert.equal((await get(mediaUrl(randomUUID()))).status, 404)
+})
+
+test('seed CMS mempertahankan alias dan menahan konten contoh', () => {
   assert(cmsSchema.safeParse(seedCms).success)
   assert.doesNotThrow(() => validatePublication(seedCms, []))
   const publicPaths = cmsPublicPaths(seedCms)
@@ -18,7 +54,13 @@ test('seed CMS mempertahankan rute lama, alias, dan profil placeholder', () => {
   for (const path of ['/ecosystem', '/newstrict', '/legacy', '/people', '/100-voices']) assert(publicPaths.includes(path))
   assert.equal(resolveCmsRoute(seedCms, '/insights').path, '/newstrict')
   assert.equal(resolveCmsRoute(seedCms, '/membership').path, '/alliance')
-  assert.equal(resolveCmsRoute(seedCms, '/creator-network/explainer').title, 'Profil Explainer')
+  assert.equal(resolveCmsRoute(seedCms, '/creator-network/explainer'), undefined)
+  assert.equal(retiredCmsDestination(seedCms, '/creator-network/explainer'), '/creator-network')
+  assert.equal(retiredCmsDestination(seedCms, '/programs/m-score'), '/programs')
+  const withOldMenu = { ...seedCms, navigation: [...seedCms.navigation, { path: '/programs/m-score?ref=menu', label: 'M-Score' }] }
+  assert(!publicMenus(withOldMenu).navigation.some(link => link.label === 'M-Score'))
+  assert.equal(resolveCmsRoute(seedCms, '/tools/editorial-simulation').path, '/tools/quality-check')
+  assert(!publicPaths.some(path => /editorial-simulation|m-score|creator-network\//.test(path)))
 })
 
 test('kontak publik melengkapi snapshot lama dan menjaga tautan CMS', () => {

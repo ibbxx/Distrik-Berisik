@@ -166,7 +166,7 @@ export const overview = [
 export const sitePages = [
   { path: '/', title: 'Home', description: heroDescription },
   ...overview,
-  { path: joinPath, title: 'Join Us', description: 'Kenali keanggotaan individu dan institusi serta siapkan draf aplikasi Alliance.' },
+  { path: joinPath, title: 'Join Us', description: 'Informasi keanggotaan individu dan institusi di Distrik Berisik.' },
   { path: '/contact', title: 'Contact', description: 'Informasi kontak, kemitraan, dan peluang kolaborasi Distrik Berisik.' }
 ]
 
@@ -194,7 +194,8 @@ const aliases = new Map([
   ['/membership', '/alliance'],
   ['/join', joinPath],
   ['/insights', '/newstrict'],
-  ['/voices100', '/100-voices']
+  ['/voices100', '/100-voices'],
+  ['/tools/editorial-simulation', '/tools/quality-check']
 ])
 
 export const pageMetadata = [

@@ -1,7 +1,10 @@
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
-import { useCms, useCopy } from '@/content/cms-context'
+import { useState } from 'react'
+import { photoPlacement, useCms, useCopy } from '@/content/cms-context'
+import { homeIntro } from '@/content/home'
 import { heroDescription } from '@/content/blueprint'
 import { FOOTER_MOTTO } from '@/content/site'
+import EditorialPhoto from '@/components/editorial-photo'
 
 const groups = [
   { title: 'Belajar', links: [
@@ -12,7 +15,7 @@ const groups = [
   { title: 'Terhubung', links: [
     ['Ekosistem', '/ecosystem', 'Empat pilar Distrik Berisik'],
     ['Alliance', '/alliance', 'Jejaring kreator, jurnalis, dan media'],
-    ['Our People', '/people', 'Tim dan rancangan council'],
+    ['Our People', '/people', 'Tim dan tata kelola Distrik Berisik'],
     ['100 Voices', '/100-voices', 'Visi komunitas perintis'],
   ] },
   { title: 'Baca dan riset', links: [
@@ -27,11 +30,13 @@ const groups = [
 ]
 
 export default function PublicHome({ brand }: { brand: string }) {
-  const { snapshot } = useCms()
+  const { snapshot, images } = useCms()
+  const [failedPoster, setFailedPoster] = useState('')
+  const poster = photoPlacement(snapshot.photos['hero-portrait'], images)
+  const showPoster = Boolean(poster && poster.src !== failedPoster)
   const copy = useCopy('Home')
   const footerCopy = useCopy('Footer')
-  const description = snapshot.copy['Hero Elias']?.[heroDescription] ??
-    'Ruang belajar dan berkolaborasi bagi kreator, jurnalis, dan media.'
+  const description = snapshot.copy['Hero Elias']?.[heroDescription] ?? homeIntro
 
   return <>
     <header className='db-home-hero'>
@@ -43,8 +48,12 @@ export default function PublicHome({ brand }: { brand: string }) {
           <a href='/tools/find-your-path'>Find Your Path<ArrowUpRight aria-hidden size={18} /></a>
         </div>
       </div>
-      <div className='db-home-poster'>
-        <span className='db-home-poster-mark' aria-hidden='true'>DB.</span>
+      <div className='db-home-poster' data-custom-image={showPoster || undefined}>
+        {showPoster && poster
+          ? <img src={poster.src} srcSet={poster.srcSet} sizes='(min-width: 780px) 475px, 100vw' alt={poster.alt}
+            style={{ objectPosition: poster.focalPoint?.map(value => value + '%').join(' ') }}
+            onError={() => setFailedPoster(poster.src)} />
+          : <span className='db-home-poster-mark' aria-hidden='true'>DB.</span>}
         <p>{footerCopy(FOOTER_MOTTO)}</p>
       </div>
     </header>
@@ -61,5 +70,6 @@ export default function PublicHome({ brand }: { brand: string }) {
         </ul>
       </section>)}
     </nav>
+    {snapshot.photos['home-story'] && <div className='db-home-documentation'><EditorialPhoto slot='home-story' /></div>}
   </>
 }

@@ -44,7 +44,7 @@ export const cmsEntry = z.object({
   disclosure: long, corrections: z.array(z.object({ date, note: long })).max(50),
   program: z.object({
     short, background: long, objectives: long, outcomes: long, participants: short, duration: short,
-    activities: z.array(short).max(50), inDevelopment: z.boolean(), proposed: z.boolean()
+    activities: z.array(short).max(50), bookCover: mediaPlacement.nullable().optional(), inDevelopment: z.boolean(), proposed: z.boolean()
   }).optional(),
   creator: z.object({
     role: z.enum(['Investigator', 'Explainer', 'Commentator']), location: short, field: short,

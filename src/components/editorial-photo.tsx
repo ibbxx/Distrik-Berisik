@@ -1,20 +1,21 @@
 import { useState } from 'react'
 import { editorialPhotos, photoSlots } from '@/content/editorial'
 import type { EditorialImage, EditorialPhotoSlot } from '@/content/editorial'
-import { photoPlacement, useCms, useCopy } from '@/content/cms-context'
+import { photoPlacement, useCms } from '@/content/cms-context'
 
 export default function EditorialPhoto({ slot, photo }: { slot: EditorialPhotoSlot; photo?: EditorialImage }) {
-  const { ratio, placeholder } = photoSlots[slot]
+  const { ratio } = photoSlots[slot]
   const { snapshot, images } = useCms()
-  const copy = useCopy('Foto')
   const image = photo ?? photoPlacement(snapshot.photos[slot], images) ?? (slot === 'creator-portrait' ? undefined : editorialPhotos[slot])
   const [failedSrc, setFailedSrc] = useState<string>()
   const shown = image && image.src !== failedSrc ? image : undefined
 
+  if (!shown) return null
+
   return (
     <figure className='db-photo-slot' data-photo-slot={slot}>
       <div className={'db-photo-media db-photo-' + ratio} data-photo-state={shown ? 'filled' : 'placeholder'}>
-        {shown ? (
+        {(
           <img
             key={shown.src}
             src={shown.src}
@@ -28,7 +29,7 @@ export default function EditorialPhoto({ slot, photo }: { slot: EditorialPhotoSl
             style={shown.focalPoint ? { objectPosition: shown.focalPoint.join('% ') + '%' } : undefined}
             onError={() => setFailedSrc(shown.src)}
           />
-        ) : <span>{copy(placeholder)}</span>}
+        )}
       </div>
       {shown && (shown.caption || shown.credit) && (
         <figcaption>

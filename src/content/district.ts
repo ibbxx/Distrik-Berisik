@@ -3,7 +3,7 @@ export const districtPages = {
   newstrict: { path: '/newstrict', title: 'Newstrict', description: 'Ruang editorial DB untuk perspektif, verifikasi, dan cerita yang layak dipikirkan lebih jauh.' },
   legacy: { path: '/legacy', title: 'LEGACY', description: 'Unit layanan editorial dan kolaborasi profesional untuk membantu ide, cerita, dan pengetahuan menghasilkan nilai jangka panjang.' },
   people: { path: '/people', title: 'Our People', description: 'Sebuah institusi dibangun oleh orang-orang yang menjalankannya, memperkuat arah pemikirannya, dan membentuk komunitas yang tumbuh bersamanya.' },
-  voices100: { path: '/100-voices', title: 'Towards 100 Voices', description: 'Dari angkatan perintis lintas profesi menuju 100 suara yang berkomitmen pada informasi lebih baik. Founding Council adalah inti penggerak; Founding Members memperluas jaringan serta dampaknya.' },
+  voices100: { path: '/100-voices', title: 'Towards 100 Voices', description: '100 Voices adalah visi untuk mempertemukan kreator, jurnalis, dan penggerak media yang berkomitmen pada informasi publik yang lebih baik.' },
 }
 
 export const districtNavigation = [
@@ -58,13 +58,13 @@ export const legacyPolicy = 'LEGACY masih dalam tahap pengembangan konsep. Layan
 
 export const featuredPrograms = [
   { slug: 'cjdp', label: 'CJDP', heading: 'Creator Journalism Development Program.',
-    description: 'Pelatihan intensif satu bulan untuk menggabungkan keterampilan kreator dengan disiplin jurnalistik. Empat fase: Foundations, Verify, Tell the Story, Publish & Review.',
+    description: 'CJDP berfokus pada riset, verifikasi, penceritaan, dan peninjauan karya untuk kreator informasi.',
     details: ['4 minggu · usulan', 'Pembelajaran editorial', 'Pilot dalam perancangan'], action: 'Explore CJDP' },
   { slug: 'fellowship', label: 'DB Fellowship', heading: 'Make room for deeper growth.',
-    description: 'Rancangan DB Fellowship enam bulan untuk pengembangan intelektual, kepemimpinan, dan praktik creator journalism jangka panjang. Mekanisme dan pendanaan belum final.',
+    description: 'DB Fellowship berfokus pada pengembangan intelektual, kepemimpinan, dan karya untuk kepentingan publik.',
     details: ['6 bulan · konsep', 'Kepemimpinan', 'Belum dibuka'], action: 'Explore Fellowship' },
   { slug: 'media-exchange', label: 'Creator Media Exchange', heading: 'New places. New perspectives.',
-    description: 'Creator Media Exchange adalah konsep pertukaran internasional 7–14 hari untuk pembelajaran lintas media dan budaya. China pernah dibahas sebagai kemungkinan lokasi perdana, belum terkonfirmasi.',
+    description: 'Creator Media Exchange berfokus pada pembelajaran lintas media dan budaya melalui pertukaran praktik jurnalistik.',
     details: ['7–14 hari · konsep', 'Pertukaran internasional', 'Kemitraan menunggu konfirmasi'], action: 'Explore CMX' },
 ]
 

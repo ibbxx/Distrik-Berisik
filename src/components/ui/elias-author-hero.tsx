@@ -46,6 +46,7 @@ export interface EliasBook {
   topics: string[]
   /** Which built-in pastel cover illustration to draw */
   art: 'sunrise' | 'lamp' | 'path' | 'days'
+  coverImage?: { src: string; focalPoint?: [number, number] }
   /** Cover paper, cover type and spine colours (any CSS colour) */
   colors: { cover: string; type: string; spine: string }
   /** Eyebrow of the first page, e.g. "Chapter one" */
@@ -1393,6 +1394,8 @@ const FeaturedBook = ({ embedded = false, id = 'books' }: { embedded?: boolean; 
   const { delays } = MOTION
   const book = BOOKS[index % BOOKS.length]
   const CoverArt = COVER_ART[book.art as keyof typeof COVER_ART]
+  const [failedCover, setFailedCover] = useState('')
+  const coverImage = book.coverImage?.src === failedCover ? undefined : book.coverImage
 
   // The cover's colours, handed to the book's CSS so one set of styles draws every cover
   const coverStyle = {
@@ -1564,7 +1567,11 @@ const FeaturedBook = ({ embedded = false, id = 'books' }: { embedded?: boolean; 
                 <span className='ea-book-hinge'>
                   <m.span className='ea-book-cover' style={{ rotateY: coverRotate }}>
                     <span className='ea-book-cover-front'>
-                      <CoverArt className='ea-book-art' />
+                      {coverImage
+                        ? <img className='ea-book-art' src={coverImage.src} alt=''
+                          style={{ objectFit: 'cover', objectPosition: coverImage.focalPoint?.map(value => value + '%').join(' ') }}
+                          onError={() => setFailedCover(coverImage.src)} />
+                        : <CoverArt className='ea-book-art' />}
                       <span className='ea-book-title font-ea-display'>
                         {book.coverLines.map(line => (
                           <span key={line} className='block'>

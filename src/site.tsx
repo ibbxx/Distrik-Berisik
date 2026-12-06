@@ -4,17 +4,14 @@ import type { CmsSnapshot } from '@/content/cms'
 import { mapCopy } from '@/content/cms-presentation'
 import { ContentBlocks, ContentPhoto, EditorialCollection, EditorialDetail } from '@/components/cms-public'
 import { lazy, Suspense, useEffect, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { ArrowUpRightIcon, FileTextIcon, MessageSquareIcon, SearchIcon } from 'lucide-react'
 import { ActionButton } from '@/components/ui/action-button'
 import FindYourPath from '@/components/find-your-path'
 import CreatorDna from '@/components/creator-dna'
 import QualityCheck from '@/components/quality-check'
 import InformationDiet from '@/components/information-diet'
-import AllianceIntake from '@/components/alliance-intake'
 import EditorialPhoto from '@/components/editorial-photo'
-import EditorialSimulation from '@/components/editorial-simulation'
-import { downloadTextFile } from '@/lib/utils'
 import { Masthead, PublicFooter } from '@/components/public-chrome'
 import { Input } from '@/components/ui/input'
 import { districtPages } from '@/content/district'
@@ -22,11 +19,11 @@ import PublicHome from './demo'
 import { SocialIcon } from '@/components/ui/pushpin-tear-footer'
 import {
   benefits, BRAND, missingPage, MISSION, normalizePath,
-  overview, pageMetadata, PENDING, POSITIONING, purpose, PURPOSE, roles, SOLIDARITY, VALUES, values
+  overview, pageMetadata, POSITIONING, purpose, PURPOSE, roles, SOLIDARITY, VALUES, values
 } from './content/site'
 import type { Role } from './content/site'
 import {
-  allianceTitle, editorialFormats, editorialSimulation, findPath, joinPath, manifestoTitle,
+  allianceTitle, findPath, joinPath, manifestoTitle,
   pathRecommendations, programsTitle, publicationTypes,
   researchAreas, researchQuestion, roadmaps, segments, sessionPath, sessions, supportRoutes,
   supportTitle, toolsOverview, toolsTitle
@@ -34,6 +31,7 @@ import {
 import './styles/site.css'
 import './styles/editorial.css'
 import './styles/public-home.css'
+import './styles/public-district.css'
 
 type ContentItem = { title: string; description: string; path?: string; action?: { label: string; path: string } }
 type Crumb = { label: string; href: string }
@@ -43,9 +41,15 @@ const roleIcons = { Investigator: SearchIcon, Explainer: FileTextIcon, Commentat
 const searchText = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('id')
 const pathForSegment = (title: string) => findPath.path + '?segment=' + title.toLowerCase()
 
+const publicEditions: Record<string, string> = {
+  newstrict: 'editorial', research: 'editorial',
+  tools: 'workshop', programs: 'workshop', 'find-your-voice': 'workshop',
+  alliance: 'community', people: 'community', 'creator-network': 'community', '100-voices': 'community',
+}
+
 function useCreators() {
-  const { snapshot, images } = useCms()
-  return visibleEntries(snapshot, 'creators').map(item => ({
+  const { snapshot, images, preview } = useCms()
+  return visibleEntries(snapshot, 'creators').filter(item => !preview || item.creator?.consent).map(item => ({
     slug: item.slug, name: item.title || undefined, bio: item.description || undefined,
     role: item.creator?.role ?? 'Investigator', location: item.creator?.location || undefined,
     field: item.creator?.field || undefined, photo: photoPlacement(item.image, images), entry: item
@@ -242,8 +246,8 @@ function AllianceSegment({ segment }: { segment: (typeof segments)[number] }) {
           <ActionButton href={pathForSegment(segment.title)} label={copy(findPath.title)} />
           <ActionButton href={resolveCmsRoute(snapshot, segment.program) ? segment.program : '/programs'} label={copy("Lihat program terkait")} />
           {segment.tool !== sessionPath && <a className='db-text-link' href={segment.tool}>{copy(pageMetadata.find(page => page.path === segment.tool)?.title ?? 'Lihat panduan terkait')}</a>}
-          <a className='db-text-link' href={joinPath}>{copy("Siapkan aplikasi Alliance")}</a>
-          <a className='db-text-link' href={sessionPath}>{copy("Siapkan permintaan sesi")}</a>
+          <a className='db-text-link' href={joinPath}>{copy("Informasi keanggotaan Alliance")}</a>
+          <a className='db-text-link' href={sessionPath}>{copy("Informasi Discovery Sessions")}</a>
         </div>
       </Section>
     </>
@@ -256,15 +260,10 @@ function SessionPage() {
   return (
     <>
       <PageHeader label={copy("Alliance")} title={copy("Discovery Sessions")} description={copy("Kenali sesi yang sesuai dengan tahap perkembangan atau kebutuhan organisasi Anda.")} parent={{ label: 'Alliance', href: '/alliance' }} />
-      <Section title={copy("Siapkan permintaan sesi")}>
-        <AllianceIntake kind='session' officialUrl={contact.sessionRequestUrl} />
-      </Section>
       <Section title={copy("Jenis sesi")}><ContentGrid items={mapCopy(sessions, copy)} /></Section>
-      <Section title={copy("Ketersediaan")}>
-        <div className='db-prose'>
-          <p>{contact.sessionRequestUrl ? copy("Tim meninjau permintaan yang masuk melalui kanal resmi.") : copy("Kanal permintaan, jadwal, dan perkiraan waktu tanggapan menunggu konfirmasi.")}</p>
-          <p>{copy("Alur yang direncanakan mencakup pengajuan dengan persetujuan data, tanda terima, peninjauan, penjadwalan jika tersedia, dan tindak lanjut roadmap 30–90 hari.")}</p>
-        </div>
+      <Section title="Hubungi tim">
+        <ActionButton href={contact.sessionRequestUrl || '/contact'}
+          label={contact.sessionRequestUrl ? 'Ajukan permintaan sesi' : 'Tanya tentang sesi'} />
         <ActionButton href={findPath.path} label={copy(findPath.title)} />
       </Section>
     </>
@@ -300,16 +299,6 @@ function ProgramsPage() {
 
 function ProgramDetail({ program }: { program: ReturnType<typeof usePrograms>[number] }) {
   const copy = useCopy("Detail Program")
-  if (program.inDevelopment) {
-    return (
-      <>
-        <PageHeader label={copy("In Development")} title={program.title} description={program.summary} parent={{ label: 'Programs', href: '/programs' }} />
-        {program.entry.image && <ContentPhoto image={program.entry.image} />}
-        {!!program.entry.blocks.length && <ContentBlocks blocks={program.entry.blocks} />}
-      </>
-    )
-  }
-
   return (
     <>
       <PageHeader label={program.short || copy('Programs')} title={program.title} description={program.summary} parent={{ label: 'Programs', href: '/programs' }} />
@@ -318,19 +307,20 @@ function ProgramDetail({ program }: { program: ReturnType<typeof usePrograms>[nu
       <Section title={copy("Latar belakang dan tujuan")}>
         <div className='db-prose'><p>{program.background}</p><p>{program.objectives}</p></div>
       </Section>
-      <Section title={program.proposed ? copy("Rancangan kegiatan") : copy("Kegiatan")}>
-        {program.activities.length ? <ul className='db-bullets'>{program.activities.map(activity => <li key={activity}>{activity}</li>)}</ul> : <p>{copy(PENDING)}</p>}
-      </Section>
-      <Section title={copy("Output dan partisipasi")}>
-        <ContentGrid items={[
-          { title: 'Output program', description: program.outcomes ?? PENDING },
-          { title: 'Target peserta', description: program.participants ?? PENDING },
-          { title: 'Durasi', description: program.duration ?? PENDING }
-        ]} />
-      </Section>
+      {program.activities.length > 0 && <Section title={program.proposed ? 'Fokus pembelajaran' : copy("Kegiatan")}>
+        <ul className='db-bullets'>{program.activities.map(activity => <li key={activity}>{activity}</li>)}</ul>
+      </Section>}
+      {Boolean(program.outcomes || program.participants || (!program.proposed && program.duration)) &&
+        <Section title={copy("Output dan partisipasi")}>
+          <ContentGrid items={[
+            { title: 'Output program', description: program.outcomes || '' },
+            { title: 'Target peserta', description: program.participants || '' },
+            { title: 'Durasi', description: program.proposed ? '' : program.duration || '' }
+          ].filter(item => item.description)} />
+        </Section>}
       <Section title={copy("Status dan informasi pendaftaran")}>
         <div className='db-prose'>
-          <p>{program.applicationUrl ? copy("Gunakan kanal resmi pendaftaran untuk melihat ketentuan program.") : copy("Jadwal, persyaratan, mentor, mitra, biaya, pendanaan, dan kanal pendaftaran menunggu konfirmasi.")}</p>
+          <p>{program.applicationUrl ? copy("Gunakan kanal resmi pendaftaran untuk melihat ketentuan program.") : 'Hubungi tim untuk informasi program.'}</p>
           <div className='db-actions'>
             <ActionButton href={program.applicationUrl ?? '/contact'} label={program.applicationUrl ? copy("Daftar program") : copy("Tanya tentang program")} />
             <a className='db-text-link' href={findPath.path}>{copy("Explore your fit")}</a>
@@ -346,6 +336,7 @@ const toolsParent = { label: 'Tools', href: '/tools' }
 
 function ToolsPage() {
   const copy = useCopy("Tools")
+  const { snapshot } = useCms()
   const role = useCms().preview ? null : new URLSearchParams(window.location.search).get('role')
   const initialRole = role === 'Creator' || role === 'Journalist' || role === 'Media' ? role : ''
   return (
@@ -353,13 +344,7 @@ function ToolsPage() {
       <PageHeader label={copy("Tools for Better Journalism")} title={copy(toolsTitle)} description={copy("Panduan untuk membuat informasi yang kredibel, bermakna, dan bertanggung jawab di platform Anda.")} />
       <Section title={copy("Panduan praktik")}><ContentGrid items={mapCopy(toolsOverview, copy)} className='db-editorial-tool-grid' /></Section>
       <Section title='Coba cepat' id='tools-preview'><Suspense fallback={null}><ToolPreviews initialRole={initialRole} /></Suspense></Section>
-      <Section title={copy("Research Kit dan Editorial Support")}>
-        <ContentGrid items={[
-          { title: 'Research Kit', description: 'Rencana kumpulan templat riset, panduan wawancara, penelusuran sumber, verifikasi, dan koreksi. Templat unduhan belum tersedia.' },
-          { title: 'Editorial Support', description: 'Rencana pendampingan berdasarkan kebutuhan, format, tenggat, dan tautan karya opsional. Kanal pengajuan belum tersedia. Lindungi identitas sumber rahasia saat berbagi materi.' }
-        ]} />
-      </Section>
-      <EditorialCollection collection='resources' title={copy('Materi panduan')} />
+      {visibleEntries(snapshot, 'resources').length > 0 && <EditorialCollection collection='resources' title={copy('Materi panduan')} />}
       <Section title={copy("Better Information Pledge")}>
         <p>{copy("Komitmen sukarela terhadap praktik informasi yang bertanggung jawab.")}</p>
         <ul className='db-bullets'>
@@ -467,17 +452,17 @@ function ResearchPage({ detail }: { detail: boolean }) {
         <>
           <EditorialPhoto slot='research-fieldwork' />
           <Section title={copy("Jenis publikasi")}><ul className='db-bullets'>{publicationTypes.map(item => <li key={item}>{copy(item)}</li>)}</ul></Section>
-          <Section title={copy("Usulan proyek")}><ul className='db-bullets'>{visibleEntries(snapshot, 'projects').map(item => (
+          {visibleEntries(snapshot, 'projects').length > 0 && <Section title='Proyek riset'><ul className='db-bullets'>{visibleEntries(snapshot, 'projects').map(item => (
             <li key={item.id}>{item.link ? <a className='db-text-link' href={item.link}>{item.title}</a> : item.title}
               {item.description && <p>{item.description}</p>}{item.image && <ContentPhoto image={item.image} />}</li>
-          ))}</ul></Section>
+          ))}</ul></Section>}
           <Section title={copy("Membaca riset")}>
             <p className='db-prose'>{copy("Publikasi memuat pertanyaan riset, metodologi, sampel, temuan, batasan, ketersediaan data, pendanaan atau konflik kepentingan, dan cara mengutip. Insights membantu pembaca memahami temuan dalam konteks sehari-hari.")}</p>
             <a className='db-text-link' href={copy("/insights")}>{copy("Jelajahi Insights")}</a>
           </Section>
         </>
       ) : <ActionButton href={copy("/research/beyond-attention")} label={copy("Jelajahi Beyond Attention")} />}
-      <EditorialCollection collection='publications' title={copy('Publikasi riset')} />
+      {visibleEntries(snapshot, 'publications').length > 0 && <EditorialCollection collection='publications' title={copy('Publikasi riset')} />}
       <Section title={copy("Information Diet")}>
         <p className='db-prose'>{copy("Mulai dengan memperkirakan berapa banyak waktu yang Anda habiskan untuk mengonsumsi informasi.")}</p>
         <ActionButton href={copy("/tools/information-diet")} label={copy("Coba Information Diet")} />
@@ -493,27 +478,21 @@ function InsightsPage() {
     <>
       <PageHeader label={copy("Editorial")} title={districtPages.newstrict.title} description={districtPages.newstrict.description} />
       <p className='db-prose'>News with context. Questions with consequence.</p>
-      {visibleEntries(snapshot, 'articles').length > 0
-        ? <EditorialCollection collection='articles' title={copy('Artikel terbaru')} filters />
-        : <Section title='Konsep artikel' stacked><Suspense fallback={null}><NewstrictPreviews /></Suspense></Section>}
-      <EditorialCollection collection='opportunities' title={copy('Peluang')} />
-      <Section title={copy("Pratinjau editorial")}>
-        <p className='db-prose'>{copy("Judul di bawah menggambarkan cakupan setiap rubrik. Naskah terbit akan dilengkapi penulis, tanggal, sumber, dan riwayat koreksi bila tersedia.")}</p>
+      <p className='db-prose'>Newstrict membahas cara informasi dibuat, diperiksa, dan dipahami. Rubrik kami mencakup praktik verifikasi, perkembangan media, dan kerja kreator independen.</p>
+      {visibleEntries(snapshot, 'articles').length > 0 && <EditorialCollection collection='articles' title={copy('Artikel terbaru')} filters />}
+      {visibleEntries(snapshot, 'opportunities').length > 0 && <EditorialCollection collection='opportunities' title={copy('Peluang')} />}
+      {visibleEntries(snapshot, 'rubrics').length > 0 && <Section title='Rubrik Newstrict'>
         <EditorialPhoto slot='insights-editorial' />
         <div className='db-grid'>
           {visibleEntries(snapshot, 'rubrics').map(item => (
             <article key={item.id} className='db-card'>
               {item.image && <ContentPhoto image={item.image} />}
-              <p className='db-kicker'>{item.title}</p>
-              <h3>{item.sample}</h3>
+              <h3>{item.title}</h3>
               <p>{item.description}</p>
             </article>
           ))}
         </div>
-      </Section>
-      <Section title={copy("Format editorial yang direncanakan")} stacked>
-        <ContentGrid items={mapCopy(editorialFormats, copy)} />
-      </Section>
+      </Section>}
       <Section title={copy("Independensi editorial")} stacked>
         <p className='db-prose'>{copy("Keputusan editorial mengikuti kepentingan publik. Informasi tentang dukungan donor dan mitra dicantumkan sesuai relevansinya.")}</p>
       </Section>
@@ -531,8 +510,8 @@ function SupportPage({ item }: { item?: (typeof supportRoutes)[number] }) {
           <ul className='db-bullets'>{item.details.map(detail => <li key={detail}>{copy(detail)}</li>)}</ul>
         </Section>
         <Section title={copy("Langkah berikutnya")}>
-          <p className='db-prose'>{copy(item.status)}{copy(" Di halaman kontak, Anda dapat menyiapkan dan mengunduh draf pesan.")}</p>
-          <ActionButton href={copy("/contact")} label={copy("Siapkan draf kontak")} />
+          <p className='db-prose'>{item.path === '/support/funding' ? 'Hubungi tim untuk membahas bentuk dukungan.' : copy(item.status)}</p>
+          <ActionButton href={copy("/contact")} label="Hubungi tim" />
         </Section>
       </>
     )
@@ -557,7 +536,7 @@ function CreatorDirectoryEntry({ creator }: { creator: Creator }) {
       {creator.photo && <EditorialPhoto slot='creator-portrait' photo={creator.photo} />}
       <div>
         <h3><a className='db-text-link' href={'/creator-network/' + creator.slug}>{title}</a></h3>
-        <p>{copy(creator.role)}, {creator.location ?? copy('Lokasi menyusul')}, {creator.field ?? copy('Bidang menyusul')}</p>
+        <p>{[copy(creator.role), creator.location, creator.field].filter(Boolean).join(' · ')}</p>
       </div>
     </article>
   )
@@ -576,8 +555,8 @@ function NetworkPage() {
 
   return (
     <>
-      <PageHeader label={copy("Indonesia News Creator Network")} title={copy(SOLIDARITY)} description={copy("Temukan kreator informasi dari berbagai bidang dan wilayah Indonesia. Profil berlabel “Data menyusul” menunggu informasi resmi.")} />
-      <Section title={copy("Direktori kreator")}>
+      <PageHeader label={copy("Indonesia News Creator Network")} title={copy(SOLIDARITY)} description="Jejaring kreator informasi dari berbagai bidang dan wilayah di Indonesia." />
+      {creators.length > 0 && <Section title={copy("Direktori kreator")}>
         <div className='db-filters'>
           <label className='db-field'>{copy("Cari kreator")}<Input type='search' placeholder={copy("Nama, wilayah, atau bidang")} value={query} onChange={event => setQuery(event.target.value)} />
           </label>
@@ -595,7 +574,7 @@ function NetworkPage() {
             {shown.map(creator => <CreatorDirectoryEntry key={creator.slug} creator={creator} />)}
           </div>
         )}
-      </Section>
+      </Section>}
     </>
   )
 }
@@ -605,16 +584,16 @@ function CreatorProfile({ creator }: { creator: Creator }) {
   const title = creator.name ?? copy('Profil ') + copy(creator.role)
   return (
     <>
-      <PageHeader label={copy(creator.role)} title={title} description={creator.bio ?? copy('Data profil kreator ini menyusul.')} parent={{ label: 'Indonesia News Creator Network', href: '/creator-network' }} />
+      <PageHeader label={copy(creator.role)} title={title} description={creator.bio ?? ''} parent={{ label: 'Indonesia News Creator Network', href: '/creator-network' }} />
       {!!creator.entry.blocks.length && <ContentBlocks blocks={creator.entry.blocks} />}
       <Section title={copy("Tentang profil")}>
         <div className='db-profile'>
           <EditorialPhoto slot='creator-portrait' photo={creator.photo} />
           <dl>
-            <div><dt>{copy("Nama")}</dt><dd>{creator.name ?? copy(PENDING)}</dd></div>
+            <div><dt>{copy("Nama")}</dt><dd>{creator.name}</dd></div>
             <div><dt>{copy("Kategori")}</dt><dd>{copy(creator.role)}</dd></div>
-            <div><dt>{copy("Lokasi")}</dt><dd>{creator.location ?? copy(PENDING)}</dd></div>
-            <div><dt>{copy("Bidang")}</dt><dd>{creator.field ?? copy(PENDING)}</dd></div>
+            {creator.location && <div><dt>{copy("Lokasi")}</dt><dd>{creator.location}</dd></div>}
+            {creator.field && <div><dt>{copy("Bidang")}</dt><dd>{creator.field}</dd></div>}
           </dl>
         </div>
       </Section>
@@ -623,58 +602,19 @@ function CreatorProfile({ creator }: { creator: Creator }) {
   )
 }
 
-function ContactDraftForm() {
-  const copy = useCopy("Contact")
-  const [status, setStatus] = useState('')
-  const title = copy('Draf pesan kontak')
-
-  function downloadDraft(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const details = [...fields].map(([label, value]) => label + ': ' + String(value).trim()).join('\n')
-    downloadTextFile(
-      'draf-pesan-distrik-berisik.txt',
-      title + ' Distrik Berisik\n\n' + details
-    )
-    setStatus(copy('Unduhan draf dimulai. Data belum dikirim.'))
-  }
-
-  return (
-    <form onSubmit={downloadDraft} className='db-form' aria-label={title}>
-      <p>{copy("Formulir ini mengunduh draf ke perangkat Anda. Pengiriman menunggu kanal resmi.")}</p>
-      <label className='db-field'>{copy("Nama")}<Input name='Nama' autoComplete='name' required maxLength={120} />
-      </label>
-      <label className='db-field'>{copy("Email")}<Input name='Email' type='email' autoComplete='email' required maxLength={254} />
-      </label>
-      <label className='db-field'>{copy("Topik")}<select name='Topik' defaultValue='Umum'>
-          {['Umum', 'Kemitraan', 'Kolaborasi', 'Informasi program'].map(topic => <option key={topic} value={topic}>{copy(topic)}</option>)}
-        </select>
-      </label>
-      <label className='db-field'>{copy("Pesan")}<textarea name='Pesan' rows={5} required maxLength={2000} />
-      </label>
-      <div><ActionButton label={copy("Unduh draf")} type='submit' /></div>
-      <p role='status'>{status}</p>
-    </form>
-  )
-}
-
 function JoinPage() {
   const copy = useCopy("Join Us")
   const { snapshot: { contact } } = useCms()
   return (
     <>
-      <PageHeader label={copy("Join Us")} title={copy("Join the Alliance")} description={copy("Siapkan aplikasi keanggotaan individu sebagai kreator atau jurnalis, atau keanggotaan institusi untuk organisasi media.")} parent={{ label: 'Alliance', href: '/alliance' }} />
-      <Suspense fallback={null}><JoinPreview title='Coba simulasi bergabung' /></Suspense>
-      <Section title={copy("Proses pendaftaran")}>
-        <div className='db-prose'>
-          <ol className='db-reading-list'>
-            {['Discover', 'Apply', 'Review', 'Connect', 'Onboard', 'Develop', 'Contribute'].map(stage => <li key={stage}>{copy(stage)}</li>)}
-          </ol>
-          <p>{copy("Siapkan nama, kontak, kota, segmen, level, tautan karya atau profil institusi, kebutuhan, dan motivasi. Aplikasi akan ditinjau tim dengan persetujuan pemrosesan data. Publikasi profil anggota memerlukan persetujuan tersendiri.")}</p>
-          <p>{contact.registrationUrl ? copy("Pendaftaran tersedia melalui kanal resmi.") : copy("Jadwal, persyaratan, dan kanal resmi pendaftaran menyusul. Anda dapat menyiapkan draf untuk disimpan sendiri.")}</p>
-          <p><a className='db-text-link' href={copy("/alliance")}>{copy("Baca manfaat keanggotaan")}</a></p>
+      <PageHeader label={copy("Join Us")} title={copy("Join the Alliance")} description="Kenali keanggotaan individu dan institusi di Alliance." parent={{ label: 'Alliance', href: '/alliance' }} />
+      <Section title="Keanggotaan Alliance">
+        <p className='db-prose'>Alliance mempertemukan kreator, jurnalis, dan organisasi media untuk berbagi pengetahuan dan membangun kolaborasi.</p>
+        <div className='db-actions'>
+          <ActionButton href={contact.registrationUrl || '/contact'}
+            label={contact.registrationUrl ? 'Buka pendaftaran Alliance' : 'Tanya tentang keanggotaan'} />
+          <a className='db-text-link' href='/alliance'>Baca manfaat keanggotaan</a>
         </div>
-        <AllianceIntake kind='application' officialUrl={contact.registrationUrl} />
       </Section>
     </>
   )
@@ -691,19 +631,18 @@ function ContactPage() {
         <div className='db-grid db-copy-grid'>
           <article className='db-copy-card'>
             <h3>{copy("Pertanyaan umum")}</h3>
-            {contact.email ? <a className='db-text-link' href={'mailto:' + contact.email}>{contact.email}</a> : <p>{copy("Email resmi menyusul.")}</p>}
+            <a className='db-text-link' href={'mailto:' + contact.email}>{contact.email}</a>
           </article>
           <article className='db-copy-card'>
             <h3>{copy("Kemitraan")}</h3>
-            {contact.partnershipEmail ? <a className='db-text-link' href={'mailto:' + contact.partnershipEmail}>{contact.partnershipEmail}</a> : <p>{copy("Kanal kemitraan menyusul.")}</p>}
+            <a className='db-text-link' href={'mailto:' + (contact.partnershipEmail || contact.email) + '?subject=Kemitraan%20Distrik%20Berisik'}>Hubungi tim kemitraan</a>
           </article>
           <article className='db-copy-card'>
             <h3>{copy("Kolaborasi")}</h3>
-            <p>{copy("Gunakan topik Kolaborasi pada formulir untuk menyiapkan ringkasan usulan karya, acara, atau pertukaran pengetahuan.")}</p>
+            <a className='db-text-link' href={'mailto:' + contact.email + '?subject=Kolaborasi%20Distrik%20Berisik'}>Kirim usulan kolaborasi</a>
           </article>
         </div>
       </Section>
-      <Section title={copy("Formulir kontak")}><ContactDraftForm /></Section>
       <Section title={copy("Media sosial")}>
         {contact.social.length ? (
           <ul className='flex list-none flex-wrap gap-2'>
@@ -716,7 +655,7 @@ function ContactPage() {
               </li>
             ))}
           </ul>
-        ) : <p>{copy("Tautan akun resmi menyusul.")}</p>}
+        ) : null}
       </Section>
     </>
   )
@@ -726,7 +665,6 @@ const DistrictPageContent = lazy(() => import('@/components/district-sections').
 
 function Interior({ path }: { path: string }) {
   const copy = useCopy("Umum")
-  const simulationCopy = useCopy('Simulasi Editorial')
   const { snapshot } = useCms()
   const programs = usePrograms()
   const creators = useCreators()
@@ -754,12 +692,6 @@ function Interior({ path }: { path: string }) {
     case '/tools/creator-dna': return <CreatorDnaPage />
     case '/tools/quality-check': return <QualityPage />
     case '/tools/information-diet': return <DietPage />
-    case editorialSimulation.path: return (
-      <>
-        <PageHeader label={copy("Skenario fiktif")} title={simulationCopy(editorialSimulation.title)} description={simulationCopy(editorialSimulation.description)} parent={toolsParent} />
-        <EditorialSimulation />
-      </>
-    )
     case '/research': return <ResearchPage detail={false} />
     case '/research/beyond-attention': return <ResearchPage detail />
     case '/newstrict': return <InsightsPage />
@@ -793,9 +725,7 @@ function Interior({ path }: { path: string }) {
 const ProgramBooks = lazy(() => import('./components/program-books'))
 const ProgramHighlights = lazy(() => import('./components/district-sections').then(module => ({ default: module.FeaturedPrograms })))
 const ToolPreviews = lazy(() => import('./components/district-sections').then(module => ({ default: module.ToolPreviews })))
-const NewstrictPreviews = lazy(() => import('./components/district-sections').then(module => ({ default: module.NewstrictPreviews })))
 const AudienceLinks = lazy(() => import('./components/district-sections').then(module => ({ default: module.AudienceLinks })))
-const JoinPreview = lazy(() => import('./components/district-sections').then(module => ({ default: module.JoinPreview })))
 
 function SiteView({ path }: { path: string }) {
   const { snapshot, preview } = useCms()
@@ -810,11 +740,12 @@ function SiteView({ path }: { path: string }) {
   }, [brand, metadata, path, preview])
 
   const menus = publicMenus(snapshot)
+  const section = path.split('/')[1]
   return (
-    <div className='db-site'>
+    <div className='db-site' data-edition={publicEditions[section] ?? 'district'}>
       <a className='db-skip-link' href='#home'>Langsung ke isi</a>
       <Masthead brand={brand} links={menus.navigation} current={path}
-        cta={{ path: navigation.navCta.href, label: navigation.navCta.label === 'Join Us' ? 'Join the District' : navigation.navCta.label }} />
+        cta={{ path: navigation.navCta.href, label: navigation.navCta.label === 'Join Us' ? 'Kenali Alliance' : navigation.navCta.label }} />
       <main id='home' tabIndex={-1} className={'db-container ' + (path === '/' ? 'db-directory-main' : 'db-main db-editorial')}>
         {path === '/' ? <PublicHome brand={brand} /> : <Interior path={path} />}
       </main>

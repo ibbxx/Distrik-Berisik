@@ -1,5 +1,5 @@
 import postgres from 'postgres'
-import { cmsMedia, collectionKeys, resolveCmsRoute, seedCms } from '../src/content/cms.ts'
+import { cmsMedia, collectionKeys, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
 import type { CmsSnapshot, MediaAsset } from '../src/content/cms.ts'
 
@@ -116,7 +116,7 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
       const images = cmsMedia(snapshot)
       const ids = [...new Set(images.map(item => item.assetId))]
       const assets = ids.length ? await tx<{ id: string }[]>`select id from cms_private.media where id in ${tx(ids)}` : []
-      if (assets.length !== ids.length) throw new CmsError(422, 'Salah satu foto tidak tersedia di pustaka.')
+      if (assets.length !== ids.length) throw new CmsError(422, 'Salah satu foto tidak tersedia. Unggah kembali foto tersebut.')
       if (images.some(image => !image.alt)) throw new CmsError(422, 'Isi teks alternatif untuk setiap foto yang dipakai.')
       const history = await tx<{ collection: string; id: string; slug: string }[]>`
         select distinct groups.key as collection, item->>'id' as id, item->>'slug' as slug
@@ -222,7 +222,9 @@ export function validatePublication(snapshot: CmsSnapshot, history: { collection
     }
   }
   for (const href of links) {
-    if (href.startsWith('/') && !resolveCmsRoute(snapshot, new URL(href, 'https://site.invalid').pathname)) {
+    if (!href.startsWith('/')) continue
+    const path = new URL(href, 'https://site.invalid').pathname
+    if (!resolveCmsRoute(snapshot, path) && !retiredCmsDestination(snapshot, path)) {
       throw new CmsError(422, 'Tautan internal tidak ditemukan · ' + href)
     }
   }
