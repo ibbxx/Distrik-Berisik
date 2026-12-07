@@ -3,7 +3,7 @@ import { entryBases, visibleEntries } from '@/content/cms'
 import type { CmsBlock, CmsEntry, Collection, MediaPlacement } from '@/content/cms'
 import { photoPlacement, useCms, useCopy } from '@/content/cms-context'
 
-export function ContentPhoto({ image }: { image: MediaPlacement }) {
+export function ContentPhoto({ image, feed, priority = false }: { image: MediaPlacement; feed?: 'cover' | 'thumbnail'; priority?: boolean }) {
   const { images } = useCms()
   const copy = useCopy('Koleksi editorial')
   const [failedSrc, setFailedSrc] = useState('')
@@ -11,11 +11,13 @@ export function ContentPhoto({ image }: { image: MediaPlacement }) {
   return (
     <figure className='db-photo-slot db-cms-photo'>
       <div className='db-photo-media db-photo-wide' data-photo-state={failedSrc === photo.src ? 'placeholder' : undefined}>
-        {failedSrc === photo.src ? <span>{copy('Foto sedang tidak tersedia')}</span> : <img src={photo.src} srcSet={photo.srcSet} sizes='(max-width: 767px) 100vw, 820px'
-          width={photo.width} height={photo.height} alt={photo.alt} loading='lazy'
+        {failedSrc === photo.src ? <span>{copy('Foto sedang tidak tersedia')}</span> : <img src={photo.src} srcSet={photo.srcSet} sizes={feed === 'thumbnail' ? '(max-width: 640px) 32vw, 192px' : '(max-width: 767px) 100vw, 820px'}
+          width={photo.width} height={photo.height} alt={photo.alt}
+          loading={priority || feed === 'cover' ? 'eager' : 'lazy'}
+          fetchPriority={priority || feed === 'cover' ? 'high' : undefined}
           style={{ objectPosition: image.x + '% ' + image.y + '%' }} onError={() => setFailedSrc(photo.src)} />}
       </div>
-      {(photo.caption || photo.credit) && (
+      {!feed && (photo.caption || photo.credit) && (
         <figcaption>{photo.caption}{photo.caption && photo.credit && ' · '}
           {photo.creditUrl && photo.credit ? <a href={photo.creditUrl}>{photo.credit}</a> : photo.credit}
         </figcaption>
@@ -44,15 +46,16 @@ export function ContentBlocks({ blocks }: { blocks: CmsBlock[] }) {
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'UTC' })
 const formatDate = (date: string) => dateFormat.format(new Date(date + 'T00:00:00Z'))
 
-export function EditorialCollection({ collection, title, filters = false, preview = false }: {
-  collection: Collection; title?: string; filters?: boolean; preview?: boolean
+export function EditorialCollection({ collection, title, filters = false, preview = false, feed = false, rubricId }: {
+  collection: Collection; title?: string; filters?: boolean; preview?: boolean; feed?: boolean; rubricId?: string
 }) {
   const { snapshot } = useCms()
   const copy = useCopy('Koleksi editorial')
   const [query, setQuery] = useState('')
   const [rubric, setRubric] = useState('')
   const [page, setPage] = useState(1)
-  const items = visibleEntries(snapshot, collection)
+  const available = visibleEntries(snapshot, collection)
+  const items = rubricId ? available.filter(item => item.rubric === rubricId) : available
   if (filters) items.sort((a, b) => b.date.localeCompare(a.date))
   if (!items.length) return null
   const rubrics = visibleEntries(snapshot, 'rubrics')
@@ -65,12 +68,12 @@ export function EditorialCollection({ collection, title, filters = false, previe
   const total = Math.max(1, Math.ceil(shown.length / limit))
 
   return (
-    <section className={preview ? 'db-home-news-preview' : 'db-section'} aria-label={preview ? 'Artikel Newstrict' : undefined}>
+    <section className={feed ? 'db-section db-news-feed' : preview ? 'db-home-news-preview' : 'db-section'} aria-label={preview ? 'Artikel Newstrict' : undefined}>
       {title && <h2>{title}</h2>}
       {filters && (
         <div className='db-filters db-cms-filters'>
           {!preview && <label className='db-field'>{copy('Cari artikel')}<input type='search' value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></label>}
-          {filterRubrics.length > 0 && <div className='db-rubric-filters' role='group' aria-label={copy('Rubrik')}>
+          {!feed && filterRubrics.length > 0 && <div className='db-rubric-filters' role='group' aria-label={copy('Rubrik')}>
             {[{ id: '', title: copy('Semua rubrik') }, ...filterRubrics].map(item =>
               <button type='button' key={item.id} aria-pressed={rubric === item.id}
                 onClick={() => { setRubric(item.id); setPage(1) }}>{item.title}</button>)}
@@ -79,19 +82,22 @@ export function EditorialCollection({ collection, title, filters = false, previe
       )}
       {shown.length ? (
         <div className='db-public-list db-collection-list'>
-          {shown.slice((page - 1) * limit, page * limit).map((item, index) => (
-            <article className='db-collection-entry' data-lead={filters && page === 1 && index === 0 && !needle && !rubric || undefined} key={item.id}>
-              {item.image && <ContentPhoto image={item.image} />}
-              <div className='db-collection-entry-copy'>
-                <div className='db-collection-meta'>
-                  {collection === 'articles' && <p className='db-kicker'>{rubrics.find(rubric => rubric.id === item.rubric)?.title}</p>}
-                  {item.date && <time dateTime={item.date}>{formatDate(item.date)}</time>}
+          {shown.slice((page - 1) * limit, page * limit).map((item, index) => {
+            const lead = filters && page === 1 && index === 0 && !needle && !rubric && !rubricId
+            return (
+              <article className='db-collection-entry' data-lead={lead || undefined} key={item.id}>
+                {item.image && <ContentPhoto image={item.image} feed={feed ? (lead ? 'cover' : 'thumbnail') : undefined} />}
+                <div className='db-collection-entry-copy'>
+                  <div className='db-collection-meta'>
+                    {collection === 'articles' && <p className='db-kicker'>{rubrics.find(rubric => rubric.id === item.rubric)?.title}</p>}
+                    {item.date && <time dateTime={item.date}>{formatDate(item.date)}</time>}
+                  </div>
+                  <h3>{base || item.link ? <a className='db-text-link' href={base ? base + item.slug : item.link}>{item.title}</a> : item.title}</h3>
+                  {item.description && (!feed || lead && !item.image) && <p>{item.description}</p>}
                 </div>
-                <h3>{base || item.link ? <a className='db-text-link' href={base ? base + item.slug : item.link}>{item.title}</a> : item.title}</h3>
-                {item.description && <p>{item.description}</p>}
-              </div>
-            </article>
-          ))}
+              </article>
+            )
+          })}
         </div>
       ) : <p className='db-status' role='status' data-state='empty'>{copy('Belum ada artikel yang cocok.')}</p>}
       {!preview && total > 1 && <div className='db-actions db-cms-pagination'>
@@ -109,8 +115,15 @@ export function EditorialDetail({ item, collection }: { item: CmsEntry; collecti
   const rubric = visibleEntries(snapshot, 'rubrics').find(record => record.id === item.rubric)
   const author = visibleEntries(snapshot, 'authors').find(record => record.id === item.author)
   const related = visibleEntries(snapshot, 'articles').filter(record => item.related.includes(record.id))
-  const readingTime = Math.max(1, Math.ceil(item.blocks.reduce((total, block) =>
-    total + ('text' in block ? block.text.trim().split(/\s+/).length : 0), 0) / 200))
+  const readingTime = Math.ceil(item.blocks.reduce((total, block) => {
+    const text = block.type === 'list' ? block.items.join(' ') : 'text' in block ? block.text : ''
+    return total + (text.match(/\S+/g)?.length ?? 0)
+  }, 0) / 200)
+  const byline = [
+    author?.title,
+    item.date && <time key='date' dateTime={item.date}>{formatDate(item.date)}</time>,
+    readingTime > 0 && readingTime + ' ' + copy('menit baca')
+  ].filter(Boolean)
   return (
     <article className='db-story' lang={item.language}>
       <header className='db-page-header'>
@@ -120,10 +133,10 @@ export function EditorialDetail({ item, collection }: { item: CmsEntry; collecti
         <p className='db-label'>{rubric?.title ?? copy(collection === 'articles' ? 'Insights' : 'Publikasi riset')}</p>
         <h1>{item.title}</h1>
         <p className='db-lead'>{item.description}</p>
-        <p className='db-cms-byline'>{author?.title}{item.date && <> · <time dateTime={item.date}>{formatDate(item.date)}</time></>} · {readingTime} {copy('menit baca')}</p>
+        {byline.length > 0 && <p className='db-cms-byline'>{byline.map((detail, index) => <span key={index}>{detail}</span>)}</p>}
         {!!item.corrections.at(-1)?.date && <p>{copy('Diperbarui')} <time dateTime={item.corrections.at(-1)!.date}>{formatDate(item.corrections.at(-1)!.date)}</time></p>}
       </header>
-      {item.image && <ContentPhoto image={item.image} />}
+      {item.image && <ContentPhoto image={item.image} priority />}
       <div className='db-story-layout'>
         <ContentBlocks blocks={item.blocks} />
         <aside className='db-story-notes' aria-label={copy('Catatan editorial')}>

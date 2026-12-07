@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Distrik Berisik
-description: Panduan desain editorial untuk situs publik Distrik Berisik, dengan tata letak galeri dan palet coklat terracotta.
+description: Panduan desain editorial untuk situs publik Distrik Berisik, dengan indeks bacaan dan palet coklat terracotta.
 colors:
   ink: "#38231C"
   paper: "#F2E3D6"
@@ -91,11 +91,11 @@ components:
 
 ## Gambaran umum
 
-Distrik Berisik mempertemukan kreator, jurnalis, dan organisasi media. Beranda mengalir dari pembuka bergambar ke galeri Ekosistem, katalog Newstrict dan Riset, Program, Tools, Alliance dan Discovery Sessions, LEGACY, Our People, dukungan, lalu kontak. Menu utama membuka bagian terkait dalam satu halaman. Tautan di dalam tiap bagian membuka halaman permanen untuk kebutuhan seperti membaca artikel, menjalankan alat lengkap, atau mengajukan keanggotaan.
+Distrik Berisik mempertemukan kreator, jurnalis, dan organisasi media. Alur beranda mengikuti referensi pengguna, dari poster dan manifesto hingga Our People, 100 Voices, dan kontak. Navigasi beranda membuka bagian terkait. Navigasi di halaman dalam membuka rute permanen.
 
 **Dasar yang sudah berjalan.** Situs memakai coklat terracotta, Playfair Display, Inter, media yang dapat dikelola melalui CMS, dan komponen interaktif yang terhubung ke rute publik. Dokumen ini menetapkan arah desain publik. Panel admin berfungsi untuk pengelolaan konten dan permintaan masuk.
 
-**Arah visual.** Ambil cara galeri menata objek dan keterangan. Sejajarkan judul, gambar, dan baris indeks pada garis yang sama. Gunakan garis tipis untuk memisahkan entri dan beri ruang kosong di sekitar judul utama. Pertahankan tekstur kertas secara ringan pada hero atau pengantar. Buat batas kartu publikasi dan bingkai media tegas dengan sudut siku. Gunakan sudut 8 px pada kontrol. Arah ini mengacu pada template museum 8B. [Referensi desain](./docs/reference/museum-website-template-with-agent-skill-for-ai-coding-free--v1/DESIGN.md)
+**Arah visual.** Poster beranda memakai bentuk cetak dan palet terracotta sebagai identitas Distrik Berisik. Halaman dalam diawali judul dan pengantar yang rata dengan isi. Garis tipis memberi batas antarentri tanpa menambah kotak di tiap kelompok. Playfair Display menandai judul editorial dan Inter menjaga keterbacaan pada teks isi, label formulir, dan indeks.
 
 ## Warna dan tipografi
 
@@ -109,9 +109,9 @@ Mulai dengan satu kolom pada layar sempit. Susun hero, pasangan kartu, panel ses
 
 | Bagian | Susunan dan tujuan |
 | --- | --- |
-| [Beranda](/) dan [Manifesto](/about/manifesto) | Hero dengan judul, pengantar, tautan Find Your Path dan Creator DNA, serta ilustrasi studio ber-caption. Manifesto diikuti tiga jalur untuk kreator, jurnalis, dan media. |
+| [Beranda](/) dan [Manifesto](/about/manifesto) | Hero memakai poster editorial dan tautan ke Tools serta Ekosistem. Manifesto diikuti tiga jalur untuk kreator, jurnalis, dan media. |
 | [Ekosistem](/ecosystem) | Empat entri dengan judul, keterangan pendek, dan tautan langsung ke Alliance, Program, Riset, dan LEGACY. Gunakan garis dan ukuran bidang untuk memberi hierarki. |
-| [Newstrict](/newstrict) dan [Riset](/research) | Daftar publikasi dengan judul, ringkasan, dan metadata yang tersedia. Gunakan filter Newstrict untuk rubrik yang memiliki artikel terbit. Halaman artikel menempatkan sumber dan catatan koreksi dekat isi. |
+| [Newstrict](/newstrict) dan [Riset](/research) | Newstrict memakai satu sorotan dengan foto dari CMS, lalu daftar dengan thumbnail dan metadata. Saat koleksi kosong, foto pengantar menjelaskan rubrik. Riset memakai daftar publikasi dan halaman artikel menempatkan sumber serta catatan koreksi dekat isi. |
 | [Program](/programs) | Pilihan program berada di atas panel detail yang aktif. Pilihan boleh membungkus di mobile. Buku program Elias tetap menjadi tampilan khusus di halaman ini. |
 | [Tools](/tools) | Coba Cepat menempatkan pilihan dan hasil Find Your Path bersebelahan dengan progres Quality Check pada layar lebar. Masing-masing memiliki tautan ke alat lengkap. |
 | [Alliance](/alliance) dan [Discovery Sessions](/alliance/discovery-session) | Daftar sesi mencantumkan audiens dan manfaat yang tersedia. Panel permintaan sesi berada di samping pada desktop dan di bawah daftar pada mobile. |
@@ -127,6 +127,6 @@ Mulai dengan satu kolom pada layar sempit. Susun hero, pasangan kartu, panel ses
 
 ## Interaksi dan aksesibilitas
 
-Gunakan adegan CSS dari template 8B pada beranda, dengan struktur adegan yang mengikuti referensi. Pembuka memakai dua lapis gambar dengan lensa dan panel keterangan. Enam panel galeri bergerak menyamping mengikuti gulir vertikal, dengan pergeseran gambar, judul, dan garis aksen pada laju berbeda. Newstrict menyatukan tiga lapis warna. Panel arsip bergeser dari sisi, lensa Riset bergerak di atas gambar, kartu sesi masuk sambil berputar, LEGACY berubah dari monokrom ke warna, dan kolom kontak naik bertahap. Gambar Tools menyempit ke kolomnya di desktop dan mengecil dari ukuran awal di mobile. Galeri tampil sebagai grid statis saat reduced motion aktif, ketika galeri menerima fokus keyboard, dan pada browser tanpa dukungan animasi gulir. Gunakan garis fokus yang kontras pada bidang terang dan gelap serta rasio kontras teks minimal 4,5:1. Status pilihan, galat, dan progres harus dapat dipahami lewat teks atau atribut aksesibilitas.
+Pergantian pilihan program dan filter mempertahankan fokus pada kontrol. Menu ponsel bisa ditutup dengan Escape. Foto utama Newstrict memakai lapisan gelap agar judul terbaca di bagian bawah foto. Potret Our People hanya ditampilkan ketika sumbernya sesuai dengan profil; kursi usulan ditampilkan dengan peran dan status. Admin memakai warna netral agar tindakan penerbitan dan pesan status mudah dibedakan. Status pilihan, galat, dan progres dapat dipahami lewat teks atau atribut aksesibilitas.
 
 Periksa tampilan di 320, 390, 768, 900, dan 1440 px, terutama judul panjang, baris pilihan yang membungkus, urutan tab, dan halaman tanpa gambar CMS. Periksa filter Newstrict, kedua tujuan Our People, pemilih program, progres Quality Check, dan permintaan sesi dengan kanal yang tersedia di lingkungan uji.

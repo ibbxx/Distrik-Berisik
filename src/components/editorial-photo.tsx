@@ -3,7 +3,7 @@ import { editorialPhotos, photoSlots } from '@/content/editorial'
 import type { EditorialImage, EditorialPhotoSlot } from '@/content/editorial'
 import { photoPlacement, useCms } from '@/content/cms-context'
 
-export default function EditorialPhoto({ slot, photo }: { slot: EditorialPhotoSlot; photo?: EditorialImage }) {
+export default function EditorialPhoto({ slot, photo, priority = false }: { slot: EditorialPhotoSlot; photo?: EditorialImage; priority?: boolean }) {
   const { ratio } = photoSlots[slot]
   const { snapshot, images } = useCms()
   const image = photo ?? photoPlacement(snapshot.photos[slot], images) ?? (slot === 'creator-portrait' ? undefined : editorialPhotos[slot])
@@ -24,7 +24,8 @@ export default function EditorialPhoto({ slot, photo }: { slot: EditorialPhotoSl
             alt={shown.alt}
             width={shown.width}
             height={shown.height}
-            loading='lazy'
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
             decoding='async'
             style={shown.focalPoint ? { objectPosition: shown.focalPoint.join('% ') + '%' } : undefined}
             onError={() => setFailedSrc(shown.src)}

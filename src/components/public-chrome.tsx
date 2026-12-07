@@ -1,18 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowUpRight, Compass, Menu, Users, X } from 'lucide-react'
+import { Compass, Menu, Users, X } from 'lucide-react'
 import { Button } from './ui/button'
 import { DropdownNavigation, type DropdownNavItem } from './ui/dorpdown-navigation'
 import PushpinTearFooter from './ui/pushpin-tear-footer'
 import { publicContact } from '@/content/cms'
 import { useCms } from '@/content/cms-context'
-import { landingAnchors } from '@/content/district'
 
 type Link = { path: string; label: string }
-
-function landingHref(path: string, current: string) {
-  const section = landingAnchors.get(path)
-  return section ? (current === '/' ? '' : '/') + '#' + section : path
-}
 
 export function Masthead({ brand, links, current, cta }: {
   brand: string; links: Link[]; current: string; cta: Link
@@ -40,11 +34,11 @@ export function Masthead({ brand, links, current, cta }: {
           <span>{brand}</span>
         </a>
         <nav ref={navigation} id={id} data-open={open} aria-label='Navigasi utama'>
-          {menuLinks.map(link => <a key={link.path} href={landingHref(link.path, current)}
+          {menuLinks.map(link => <a key={link.path} href={link.path}
             aria-current={link.path === current ? 'page' : current.startsWith(link.path + '/') ? 'location' : undefined}
             onClick={() => setOpen(false)}>{link.label}</a>)}
         </nav>
-        <Button asChild className='public-join'><a href={landingHref(cta.path, current)}>{cta.label}<ArrowUpRight aria-hidden size={16} /></a></Button>
+        <Button asChild className='public-join'><a href={cta.path}>{cta.label}</a></Button>
         <Button ref={menu} className='public-menu-toggle' type='button' variant='ghost' size='icon'
           aria-controls={id} aria-expanded={open} aria-label={open ? 'Tutup menu' : 'Buka menu'}
           onClick={() => setOpen(!open)}>{open ? <X aria-hidden size={20} /> : <Menu aria-hidden size={20} />}</Button>
@@ -57,7 +51,7 @@ export function PublicFooter({ brand, links, current }: { brand: string; links: 
   const { snapshot } = useCms()
   const contact = publicContact(snapshot.contact)
   const midpoint = Math.ceil(links.length / 2)
-  const asFooterLinks = (items: Link[]) => items.map(({ path, label }) => ({ href: landingHref(path, current), label }))
+  const asFooterLinks = (items: Link[]) => items.map(({ path, label }) => ({ href: path, label }))
   const navItems: DropdownNavItem[] = [
     { id: 'explore', label: 'Jelajahi', links: links.slice(0, midpoint), icon: Compass },
     { id: 'district', label: brand, links: links.slice(midpoint), icon: Users },
@@ -66,7 +60,7 @@ export function PublicFooter({ brand, links, current }: { brand: string; links: 
     label: group.label,
     subMenus: [{ items: asFooterLinks(group.links).map(link => ({ ...link, icon: group.icon })) }],
   }))
-  if (!links.some(link => link.path === '/contact')) navItems.push({ id: 'contact', label: 'Kontak', link: landingHref('/contact', current) })
+  if (!links.some(link => link.path === '/contact')) navItems.push({ id: 'contact', label: 'Kontak', link: '/contact' })
 
   return <PushpinTearFooter
     flat

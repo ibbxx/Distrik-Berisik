@@ -15,6 +15,8 @@ import AllianceIntake from '@/components/alliance-intake'
 import { supportTopics } from '@/lib/alliance-intake'
 import EditorialPhoto from '@/components/editorial-photo'
 import { Masthead, PublicFooter } from '@/components/public-chrome'
+import { PageHeader, Section } from '@/components/public-layout'
+import { NewstrictMasthead, NewstrictPage } from '@/components/newstrict-page'
 import { Input } from '@/components/ui/input'
 import { districtCopyGroups, districtPages } from '@/content/district'
 import PublicHome from './demo'
@@ -36,7 +38,6 @@ import './styles/public-home.css'
 import './styles/public-district.css'
 
 type ContentItem = { title: string; description: string; path?: string; action?: { label: string; path: string } }
-type Crumb = { label: string; href: string }
 type Creator = ReturnType<typeof useCreators>[number]
 
 const roleIcons = { Investigator: SearchIcon, Explainer: FileTextIcon, Commentator: MessageSquareIcon }
@@ -64,41 +65,6 @@ function usePrograms() {
     ...item.program, activities: item.program?.activities ?? [], slug: item.slug, title: item.title,
     summary: item.description, applicationUrl: item.link || undefined, entry: item
   }))
-}
-
-function PageHeader({ label, title, description, parent }: {
-  label: string; title: string; description: string; parent?: Crumb
-}) {
-  const copy = useCopy("Umum")
-  return (
-    <header className='db-page-header'>
-      {parent && (
-        <nav aria-label={copy("Breadcrumb")} className='db-breadcrumb'>
-          <a href='/'>{copy("Home")}</a>
-          <span aria-hidden>/</span>
-          <a href={parent.href}>{parent.label}</a>
-          <span aria-hidden>/</span>
-          <span aria-current='page'>{title}</span>
-        </nav>
-      )}
-      <div className='db-page-title'>
-        {label !== title && <p className='db-label'>{label}</p>}
-        <h1>{title}</h1>
-      </div>
-      <p className='db-lead'>{description}</p>
-    </header>
-  )
-}
-
-function Section({ title, children, id, stacked = false }: {
-  title: string; children: ReactNode; id?: string; stacked?: boolean
-}) {
-  return (
-    <section className={stacked ? 'db-section' : 'db-section db-section-rail'} id={id}>
-      <h2>{title}</h2>
-      <div className='db-section-body'>{children}</div>
-    </section>
-  )
 }
 
 function ContentGrid({ items, className = '' }: { items: readonly ContentItem[]; className?: string }) {
@@ -478,35 +444,6 @@ function ResearchPage({ detail }: { detail: boolean }) {
   )
 }
 
-function InsightsPage() {
-  const copy = useCopy("Insights")
-  const { snapshot } = useCms()
-  return (
-    <>
-      <PageHeader label={copy("Editorial")} title={districtPages.newstrict.title} description={districtPages.newstrict.description} />
-      <p className='db-prose'>News with context. Questions with consequence.</p>
-      <p className='db-prose'>Newstrict membahas cara informasi dibuat, diperiksa, dan dipahami. Rubrik kami mencakup praktik verifikasi, perkembangan media, dan kerja kreator independen.</p>
-      {visibleEntries(snapshot, 'articles').length > 0 && <EditorialCollection collection='articles' title={copy('Artikel terbaru')} filters />}
-      {visibleEntries(snapshot, 'opportunities').length > 0 && <EditorialCollection collection='opportunities' title={copy('Peluang')} />}
-      {visibleEntries(snapshot, 'rubrics').length > 0 && <Section title='Rubrik Newstrict'>
-        <EditorialPhoto slot='insights-editorial' />
-        <div className='db-grid'>
-          {visibleEntries(snapshot, 'rubrics').map(item => (
-            <article key={item.id} className='db-card'>
-              {item.image && <ContentPhoto image={item.image} />}
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
-            </article>
-          ))}
-        </div>
-      </Section>}
-      <Section title={copy("Independensi editorial")} stacked>
-        <p className='db-prose'>{copy("Keputusan editorial mengikuti kepentingan publik. Informasi tentang dukungan donor dan mitra dicantumkan sesuai relevansinya.")}</p>
-      </Section>
-    </>
-  )
-}
-
 function SupportPage({ item }: { item?: (typeof supportRoutes)[number] }) {
   const copy = useCopy("Support Us")
   if (item) {
@@ -701,7 +638,7 @@ function Interior({ path }: { path: string }) {
     case '/tools/information-diet': return <DietPage />
     case '/research': return <ResearchPage detail={false} />
     case '/research/beyond-attention': return <ResearchPage detail />
-    case '/newstrict': return <InsightsPage />
+    case '/newstrict': return <NewstrictPage />
     case '/support': return <SupportPage />
     case '/creator-network': return <NetworkPage />
     case '/contact': return <ContactPage />
@@ -750,12 +687,13 @@ function SiteView({ path }: { path: string }) {
 
   const menus = publicMenus(snapshot)
   const section = path.split('/')[1]
+  const newstrictIndex = path === '/newstrict'
   return (
-    <div className='db-site' data-edition={publicEditions[section] ?? 'district'}>
+    <div className='db-site' data-edition={newstrictIndex ? 'newstrict-index' : publicEditions[section] ?? 'district'}>
       <a className='db-skip-link' href='#home'>Langsung ke isi</a>
-      {path !== '/' && <Masthead brand={brand} links={menus.navigation} current={path}
+      {newstrictIndex ? <NewstrictMasthead /> : path !== '/' && <Masthead brand={brand} links={menus.navigation} current={path}
         cta={{ path: navigation.navCta.href, label: navigation.navCta.label === 'Join Us' ? 'Kenali Alliance' : navigation.navCta.label }} />}
-      <main id='home' tabIndex={-1} className={path === '/' ? 'db-directory-main' : 'db-container db-main db-editorial'}>
+      <main id='home' tabIndex={-1} className={path === '/' ? 'db-directory-main' : 'db-container db-main db-editorial' + (newstrictIndex ? ' db-newstrict-page' : '')}>
         {path === '/' ? <PublicHome brand={brand} navigation={menus.navigation} footer={menus.footer} /> : <Interior path={path} />}
       </main>
       {path !== '/' && <PublicFooter brand={brand} links={menus.footer} current={path} />}

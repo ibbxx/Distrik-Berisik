@@ -1,0 +1,108 @@
+.db-site[data-edition='newstrict-index'] { --site-width: 58rem; background: #fffdf9; }
+.db-site .db-newstrict-page { padding-block-start: clamp(1.25rem, 4vw, 2rem); }
+.db-newstrict-header { padding-block-end: .85rem; border-block-end: 1px solid var(--primary); }
+.db-newstrict-header h1 { margin: 0 0 .35rem; font: 700 clamp(1.55rem, 4.8vw, 3rem)/1 var(--type-display); letter-spacing: -.055em; }
+.db-newstrict-header p { max-width: 60ch; margin: .4rem 0 0; }
+.db-newstrict-header p:last-child { color: var(--muted-foreground); }
+
+.db-site .db-newstrict-page :is(.db-news-feed, .db-news-empty) { border-block-start: 0; padding-block-start: 1rem; }
+.db-site .db-news-feed h2, .db-site .db-news-empty h2 { font-size: clamp(1.4rem, 4vw, 2rem); }
+.db-site .db-news-feed .db-collection-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.db-site .db-news-feed .db-collection-entry {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.75rem, 2.8vw, 1.5rem);
+  padding-block: 1rem;
+  background: transparent;
+  border: 0;
+  border-block-end: 1px solid var(--border);
+}
+.db-site .db-news-feed .db-collection-entry:has(> :is(figure, .db-newstrict-rubric-cover)) { grid-template-columns: clamp(5.5rem, 34%, 12rem) minmax(0, 1fr); }
+.db-site .db-news-feed .db-collection-entry-copy { gap: .35rem; padding: 0; }
+.db-site .db-news-feed .db-collection-meta { gap: .2rem .55rem; }
+.db-site .db-news-feed .db-collection-meta time { color: var(--muted-foreground); text-transform: none; font-weight: 500; }
+.db-site .db-news-feed .db-collection-meta .db-kicker:not(:empty) + time { border-inline-start: 1px solid currentColor; padding-inline-start: .55rem; }
+.db-site .db-news-feed .db-collection-entry h3 { margin: 0; font: 650 clamp(.9375rem, 2.4vw, 1.3rem)/1.3 var(--type-body); }
+.db-site .db-news-feed .db-collection-entry h3 a { color: inherit; }
+.db-site .db-news-feed .db-cms-photo { overflow: hidden; border-radius: 4px; }
+.db-site .db-news-feed .db-photo-media { aspect-ratio: 4 / 3; border: 0; }
+.db-site .db-news-feed .db-photo-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.db-site .db-news-feed .db-collection-entry[data-lead] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  margin-block-end: .6rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.db-site .db-news-feed .db-collection-entry[data-lead] h3 { max-width: 35ch; font: 650 clamp(1.5rem, 4vw, 2.8rem)/1.08 var(--type-display); }
+.db-site .db-news-feed .db-collection-entry[data-lead] .db-collection-entry-copy { padding: clamp(1rem, 3vw, 2rem); }
+.db-site .db-news-feed .db-collection-entry[data-lead]:has(> figure) > * { grid-area: 1 / 1; }
+.db-site .db-news-feed .db-collection-entry[data-lead] > figure { align-self: stretch; width: 100%; min-width: 0; max-width: none; background: #2c1c17; }
+.db-site .db-news-feed .db-collection-entry[data-lead] .db-photo-media {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 12rem;
+}
+.db-site .db-news-feed .db-collection-entry[data-lead]:has(> figure) .db-collection-entry-copy {
+  position: relative;
+  align-self: end;
+  padding-block-start: clamp(2rem, 8vw, 5rem);
+  color: #fff8f1;
+  background: linear-gradient(transparent, rgb(25 15 12 / 94%) 45%, #190f0c);
+  border-radius: 0 0 4px 4px;
+}
+.db-site .db-news-feed .db-collection-entry[data-lead]:has(> figure) .db-collection-meta :is(.db-kicker, time) { color: #fff8f1; }
+.db-site .db-news-feed .db-collection-entry[data-lead]:has(> figure) a:focus-visible { outline-color: #fff8f1; }
+.db-site .db-news-feed .db-newstrict-intro .db-collection-entry-copy > :is(h2, p) { margin: 0; color: inherit; }
+.db-site .db-news-feed .db-newstrict-intro h2 { max-width: 25ch; font-size: clamp(1.25rem, 4.6vw, 2.6rem); line-height: 1.05; }
+.db-newstrict-masthead { background: #28231f; color: #fff7eb; border-block-end: 2px solid #a85a3e; }
+.db-newstrict-masthead-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 3.1rem;
+  border-block-end: 1px solid #5e5147;
+}
+.db-newstrict-wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font: 800 clamp(1.4rem, 5vw, 1.85rem)/1 var(--type-display);
+  letter-spacing: -.055em;
+  text-decoration: none;
+}
+.db-newstrict-wordmark span { color: #f1b694; }
+.db-newstrict-district-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: .75rem; text-decoration: underline; text-underline-offset: .25em; }
+.db-newstrict-rubric-nav { display: flex; gap: 1.1rem; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+.db-newstrict-rubric-nav a { display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: .35rem .125rem; color: inherit; font-size: .8125rem; font-weight: 650; text-decoration: none; }
+.db-newstrict-rubric-nav a:is(:hover, [aria-current]) { color: #f7d0b7; text-decoration: underline; text-underline-offset: .35em; text-decoration-thickness: 2px; }
+.db-site .db-newstrict-masthead a:focus-visible { outline: 2px solid #f7d0b7; outline-offset: -3px; }
+.db-newstrict-rubric-cover {
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  padding: .7rem;
+  border-block-start: 4px solid #ad6247;
+  border-radius: 3px;
+  background: #eedbca;
+  color: #542a1d;
+  font: 700 clamp(1.15rem, 6vw, 2.4rem)/1 var(--type-display);
+  letter-spacing: -.05em;
+}
+.db-newstrict-rubric:nth-child(even) .db-newstrict-rubric-cover { background: #e7e5d9; border-color: #696e55; color: #2d3628; }
+.db-newstrict-example-label { margin: 0; color: #754531; font-size: .68rem; font-weight: 650; line-height: 1.35; }
+.db-newstrict-empty-rubric { padding-block: 1rem; color: var(--muted-foreground); }
+.db-site .db-newstrict-rubric h2 a { color: inherit; text-decoration: none; }
+.db-newstrict-rubric :is(h2, h3) a::after { position: absolute; inset: 0; content: ''; }
+.db-site .db-newstrict-rubric:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }

@@ -93,9 +93,10 @@ export function FeaturedPrograms({ editorial = false }: { editorial?: boolean })
   })
   const active = items.find(item => item.slug === selected) ?? items[0]
 
-  return <>
-    {!editorial && <p className='db-prose'>From first story to the next big chapter. Belajar, bereksperimen, dan berkembang bersama.</p>}
-    {active && <div className={editorial ? 'program-frame' : 'db-program-index'}>
+  if (!active) return <p>Belum ada program pilihan yang diterbitkan.</p>
+
+  return (
+    <div className={editorial ? 'program-frame' : 'db-program-index'}>
       <div className={editorial ? 'program-list' : 'db-program-options'} role='group' aria-label='Pilih program'>
         {items.map(item => <button key={item.slug} type='button' aria-controls={detailId}
           className={editorial ? 'program-option' + (item.slug === active.slug ? ' selected' : '') : undefined}
@@ -110,8 +111,8 @@ export function FeaturedPrograms({ editorial = false }: { editorial?: boolean })
           ? <a className='btn light' href={'/programs/' + active.entry.slug}>{active.action}<ArrowUpRight size={16} aria-hidden /></a>
           : <div className='db-actions'><DistrictLink href={'/programs/' + active.entry.slug}>{active.action}</DistrictLink></div>}
       </article>
-    </div>}
-  </>
+    </div>
+  )
 }
 
 export const pathRoles = [

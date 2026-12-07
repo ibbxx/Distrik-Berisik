@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Menu, X } from 'lucide-react'
+import { ArrowDownRight, Menu, X } from 'lucide-react'
 import { EditorialCollection } from '@/components/cms-public'
 import { MenuVertical } from '@/components/ui/menu-vertical'
 import { HomePeople } from '@/components/home-people'
@@ -31,8 +31,7 @@ function sceneLink(path: string) {
 }
 
 function Cta({ href, children, tone = 'terra', down = false }: { href: string; children: ReactNode; tone?: 'terra' | 'light' | 'ghost'; down?: boolean }) {
-  const Arrow = down ? ArrowDownRight : ArrowUpRight
-  return <a href={href} className={'btn ' + tone}>{children}<Arrow size={16} aria-hidden /></a>
+  return <a href={href} className={'btn ' + tone}>{children}{down && <ArrowDownRight size={16} aria-hidden />}</a>
 }
 
 function HomeHeader({ brand, links }: { brand: string; links: Link[] }) {
@@ -69,6 +68,7 @@ function HomeHeader({ brand, links }: { brand: string; links: Link[] }) {
 }
 
 export default function PublicHome({ brand, navigation, footer }: { brand: string; navigation: Link[]; footer: Link[] }) {
+  const home = useRef<HTMLDivElement>(null)
   const { snapshot, images } = useCms()
   const copy = useCopy('Home')
   const newsCopy = useCopy('Newstrict')
@@ -84,7 +84,57 @@ export default function PublicHome({ brand, navigation, footer }: { brand: strin
   const heading = copy(homeHero.headline)
   const programHeading = copy(homeSections.programTitle)
 
-  return <div className='db-reference-home'>
+  useEffect(() => {
+    const root = home.current
+    if (!root) return
+    const layers = Array.from(root.querySelectorAll<HTMLElement>('[data-parallax]'), element => ({
+      element,
+      track: element.parentElement!,
+      distance: Number(element.dataset.parallax)
+    }))
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)')
+    let frame = 0
+
+    function update() {
+      frame = 0
+      const height = window.innerHeight
+      const scale = window.innerWidth <= 800 ? 0.8 : 1
+      const offsets = layers.map(({ track, distance }) => {
+        const rect = track.getBoundingClientRect()
+        const progress = Math.min(1, Math.max(0, (height - rect.top) / (height + rect.height)))
+        return (2 * progress - 1) * distance * scale
+      })
+      layers.forEach(({ element }, index) => element.style.setProperty('--parallax-y', `${offsets[index]}px`))
+    }
+
+    function requestUpdate() {
+      if (motion.matches && !frame) frame = window.requestAnimationFrame(update)
+    }
+
+    function syncMotion() {
+      window.cancelAnimationFrame(frame)
+      frame = 0
+      if (motion.matches) requestUpdate()
+      else layers.forEach(({ element }) => element.style.removeProperty('--parallax-y'))
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true })
+    window.addEventListener('resize', requestUpdate)
+    motion.addEventListener('change', syncMotion)
+    const resize = new ResizeObserver(requestUpdate)
+    resize.observe(root)
+    requestUpdate()
+
+    return () => {
+      resize.disconnect()
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', requestUpdate)
+      window.removeEventListener('resize', requestUpdate)
+      motion.removeEventListener('change', syncMotion)
+    }
+  }, [])
+
+  return <div className='db-reference-home' ref={home}>
     <HomeHeader brand={brand} links={navigation} />
 
     <section className='hero' id='opening'>
@@ -95,58 +145,57 @@ export default function PublicHome({ brand, navigation, footer }: { brand: strin
           <p className='overline'>Where creators meet journalism.</p>
           <p className='hero-desc'>{snapshot.copy['Hero Elias']?.[heroDescription] ?? homeIntro}</p>
           <div className='hero-ctas'><Cta href='#visit' tone='light'>Find Your Path</Cta><Cta href='#halls' tone='ghost' down>Explore the District</Cta></div>
-          <div className='hero-foot'><span>01 / Educate</span><span>02 / Connect</span><span>03 / Empower</span></div>
         </div>
-        <figure className='poster'>
-          <div className='poster-frame' aria-hidden='true' />
-          <div className='poster-slab'>
-            {poster ? <img src={poster.src} alt={poster.alt} fetchPriority='high' onError={() => setFailedPoster(poster.src)} /> : <><span className='poster-circle' aria-hidden='true' /><span className='poster-star' aria-hidden='true'>*</span><span className='poster-label'>Information<br />with impact ↗</span></>}
-          </div>
-          <div className='poster-sticker'>Berisi.<br />Berisik.<br />Berdampak.</div>
-          <div className='poster-vertical'>A new chapter • 2027</div>
-          {poster && (poster.caption || poster.credit) && <figcaption>{poster.caption} {poster.creditUrl && poster.credit ? <a href={poster.creditUrl}>{poster.credit}</a> : poster.credit}</figcaption>}
-        </figure>
+        <div className='poster-track'>
+          <figure className='poster' data-parallax='164'>
+            <div className='poster-frame' aria-hidden='true' />
+            <div className='poster-slab'>
+              {poster ? <img src={poster.src} alt={poster.alt} fetchPriority='high' onError={() => setFailedPoster(poster.src)} /> : <><span className='poster-circle' aria-hidden='true' /><span className='poster-star' aria-hidden='true'>*</span><span className='poster-label'>Information<br />with impact ↗</span></>}
+            </div>
+            <div className='poster-sticker'>Berisi.<br />Berisik.<br />Berdampak.</div>
+            {poster && (poster.caption || poster.credit) && <figcaption>{poster.caption} {poster.creditUrl && poster.credit ? <a href={poster.creditUrl}>{poster.credit}</a> : poster.credit}</figcaption>}
+          </figure>
+        </div>
       </div>
     </section>
-    <div className='ticker' aria-hidden='true'><span>Creators <b>✳</b> Journalists <b>✳</b> Media <b>✳</b> Ideas into impact <b>✳</b> Better information <b>✳</b> The district is for you</span></div>
 
     <section className='intro wrap' id='drawers'>
       <div className='intro-grid'>
-        <div><p className='micro eyebrow'>01 / Our Manifesto</p><h2 className='big-quote serif'>{copy(homeSections.manifestoTitle)}</h2></div>
-        <div className='intro-copy'><p>{copy(homeSections.manifestoText)}</p><p>Empowering Creators. Advancing Journalism. Building a Healthier Information Ecosystem.</p><Cta href='/about/manifesto' tone='ghost'>Baca manifesto</Cta></div>
+        <div><p className='micro eyebrow'>Our Manifesto</p><h2 className='big-quote serif'>{copy(homeSections.manifestoTitle)}</h2></div>
+        <div className='intro-copy'><p>{copy(homeSections.manifestoText)}</p><Cta href='/about/manifesto' tone='ghost'>Baca manifesto</Cta></div>
       </div>
-      <div className='role-grid'>{roles.map((role, index) => <a key={role.role} className='role' href={'/tools?role=' + role.role + '#tools-preview'}>
-        <span className='role-num'>0{index + 1} / Who we serve</span><h3 className='role-name'>{role.title}.</h3><p>{role.description}</p><span className='micro'>Temukan jalurmu ↗</span>
+      <div className='role-grid'>{roles.map((role) => <a key={role.role} className='role' href={'/tools?role=' + role.role + '#tools-preview'}>
+        <span className='role-num'>Who we serve</span><h3 className='role-name'>{role.title}.</h3><p>{role.description}</p><span className='micro'>Temukan jalurmu ↗</span>
       </a>)}</div>
     </section>
 
-    <section className='ecosystem' id='halls'><div className='wrap'>
-      <div className='section-top'><div><p className='micro eyebrow'>02 / The Ecosystem</p><h2 className='display section-head'>{copy(homeSections.ecosystemTitle)}</h2></div><p className='section-lead'>{ecosystemCopy(districtPages.ecosystem.description)}</p></div>
-      <div className='pillar-grid'>{ecosystemPillars.map((pillar, index) => <a className='pillar' key={pillar.path} href={pillar.path}><span className='n'>0{index + 1}</span><h3>{ecosystemCopy(pillar.title)}</h3><p>{ecosystemCopy(pillar.description)}</p><span className='ar' aria-hidden='true'>↗</span></a>)}</div>
+    <section className='ecosystem' id='halls'><div className='wrap ecosystem-layout'>
+      <div className='section-top'><div><p className='micro eyebrow'>The Ecosystem</p><h2 className='display section-head'>{copy(homeSections.ecosystemTitle)}</h2></div><p className='section-lead'>{ecosystemCopy(districtPages.ecosystem.description)}</p></div>
+      <div className='pillar-grid'>{ecosystemPillars.map((pillar) => <a className='pillar' key={pillar.path} href={pillar.path}><h3>{ecosystemCopy(pillar.title)}</h3><p>{ecosystemCopy(pillar.description)}</p><span className='ar' aria-hidden='true'>↗</span></a>)}</div>
     </div></section>
 
     <section className='newstrict' id='exhibition'><div className='wrap'>
-      <div className='pub-banner'><div><p className='micro eyebrow'>03 / An editorial publication by {brand}</p><h2 className='pub-name'>Newstrict<span>.</span></h2></div><p className='pub-sub'>Independent thinking<br />in an overloaded world<br />↗</p></div>
+      <div className='pub-banner'><div><p className='micro eyebrow'>An editorial publication by {brand}</p><h2 className='pub-name'>Newstrict<span>.</span></h2></div><p className='pub-sub'>Independent thinking<br />{' '}in an overloaded world<br />{' '}↗</p></div>
       <div className='pub-intro'><h3 className='serif'>News with context.<br /><em>Questions with consequence.</em></h3><p>{newsCopy(districtPages.newstrict.description)}</p></div>
       <EditorialCollection collection='articles' filters preview />
       <Cta href='/newstrict' tone='ghost'>Explore Newstrict</Cta>
     </div></section>
 
     <section className='programs' id='learn'><div className='wrap'>
-      <div className='section-top'><div><p className='micro eyebrow'>04 / Our Programs</p><h2 className='display section-head'>{programHeading === homeSections.programTitle ? <>Invest in the people<br /><em>behind the information.</em></> : programHeading}</h2></div>
+      <div className='section-top'><div><p className='micro eyebrow'>Our Programs</p><h2 className='display section-head'>{programHeading === homeSections.programTitle ? <>Invest in the people<br /><em>behind the information.</em></> : programHeading}</h2></div>
         <p className='section-lead'>From first story to the next big chapter. Belajar, bereksperimen, dan berkembang bersama.</p></div>
       <Suspense fallback={loading}><FeaturedPrograms editorial /></Suspense>
       <div className='reference-actions'><Cta href='/programs#books' tone='ghost'>Buku program</Cta><Cta href='#session-request' tone='ghost'>Discovery Sessions</Cta></div>
     </div></section>
 
     <section className='tools' id='visit'><div className='wrap'>
-      <p className='micro eyebrow'>05 / Interactive Tools</p><h2 className='display section-head'>{copy(homeSections.toolsTitle)}</h2>
+      <p className='micro eyebrow'>Interactive Tools</p><h2 className='display section-head'>{copy(homeSections.toolsTitle)}</h2>
       <div id='coba-alat'><Suspense fallback={loading}><ToolPreviews /></Suspense></div>
     </div></section>
 
     <section className='alliance' id='support'><div className='wrap alliance-layout'>
-      <div><p className='micro eyebrow'>06 / The Alliance</p><h2 className='display'>{allianceCopy(allianceTitle)}</h2><p>Individu yang bekerja independen tidak harus berkembang sendirian. Aliansi DB dirancang menjadi ruang berbagi pengetahuan, saling menguatkan, dan membuka kolaborasi.</p><Cta href='/alliance'>Explore the Alliance</Cta></div>
-      <div className='alliance-card'><span className='stamp'>Community<br />in progress</span><p className='micro'>The Collective</p><h3>Independent voices.<br />Collective strength.</h3>
+      <div><p className='micro eyebrow'>The Alliance</p><h2 className='display'>{allianceCopy(allianceTitle)}</h2><p>Individu yang bekerja independen tidak harus berkembang sendirian. Aliansi DB dirancang menjadi ruang berbagi pengetahuan, saling menguatkan, dan membuka kolaborasi.</p><Cta href='/alliance'>Explore the Alliance</Cta></div>
+      <div className='alliance-card'><h3>Independent voices.<br />Collective strength.</h3>
         <p className='note'>Aliansi Distrik Berisik merupakan konsep jaringan profesional yang lebih luas.</p>
         <ul><li>Creator relations &amp; peer network</li><li>Editorial guidance &amp; learning spaces</li><li>Knowledge and collaboration opportunities</li><li>A shared culture of public responsibility</li></ul>
         <span className='pill'>Founding community • Concept</span>
@@ -158,21 +207,21 @@ export default function PublicHome({ brand, navigation, footer }: { brand: strin
     </details>
 
     <section className='research' id='field'><div className='wrap'>
-      <div className='research-grid'><div><p className='micro eyebrow'>07 / Research &amp; Insights</p><h2 className='display'>Beyond<br /><em>attention.</em></h2><p>{researchCopy(researchQuestion)} Riset DB melihat kualitas informasi, perilaku audiens, dan dampak yang lebih bermakna daripada sekadar views.</p><Cta href='/research' tone='ghost'>Explore our questions</Cta></div>
-        <div className='research-visual'><p className='micro'>The question that guides our work ↗</p><div className='giant'>After<br />the<br />view?</div><div className='bottom'>{researchAreas.map(area => <span key={area.title}>{researchCopy(area.title)}</span>)}</div></div>
+      <div className='research-grid'><div><p className='micro eyebrow'>Research &amp; Insights</p><h2 className='display'>Beyond<br /><em>attention.</em></h2><p>{researchCopy(researchQuestion)} Riset DB melihat kualitas informasi, perilaku audiens, dan dampak yang lebih bermakna daripada sekadar views.</p><Cta href='/research' tone='ghost'>Explore our questions</Cta></div>
+        <div className='research-visual'><p className='micro'>The question that guides our work ↗</p><div className='giant' data-parallax='30'>After<br />the<br />view?</div><div className='bottom'>{researchAreas.map(area => <span key={area.title}>{researchCopy(area.title)}</span>)}</div></div>
       </div>
       <EditorialCollection collection='publications' title='Publikasi riset' />
     </div></section>
 
     <section className='legacy' id='lates'><div className='wrap'>
-      <p className='micro eyebrow'>08 / Professional services by DB</p>
+      <p className='micro eyebrow'>Professional services by DB</p>
       <div className='legacy-head'><div className='legacy-brand' aria-hidden='true'>LEGACY<span>.</span></div><div className='legacy-copy'><p className='micro'>Built to last</p><h2 className='serif'>{legacyCopy('Stories have value. Impact takes work.')}</h2><p>{legacyCopy(districtPages.legacy.description)}</p></div></div>
-      <div className='legacy-grid'>{legacyServices.map((item, index) => <article className='legacy-card' key={item.title}><span className='i'>0{index + 1}.</span><h3>{legacyCopy(item.title)}</h3><p>{legacyCopy(item.description)}</p><a href='/legacy'>Explore service ↗</a></article>)}</div>
+      <div className='legacy-grid'>{legacyServices.map((item) => <article className='legacy-card' key={item.title}><h3>{legacyCopy(item.title)}</h3><p>{legacyCopy(item.description)}</p><a href='/legacy'>Explore service ↗</a></article>)}</div>
       <p className='legacy-disclaimer'>{legacyCopy(legacyIndependence)}</p>
     </div></section>
 
     <section className='about' id='district-about'><div className='wrap about-grid'>
-      <div><p className='micro eyebrow'>09 / About the District</p><h2 className='display'>{copy(homeSections.aboutTitle)}</h2></div>
+      <div><p className='micro eyebrow'>About the District</p><h2 className='display'>{copy(homeSections.aboutTitle)}</h2></div>
       <div><p>{copy(homeSections.aboutText)}</p><p><strong>One ecosystem. Many places to grow.</strong></p><ul className='districts'>{districts.map(name => <li className='district' key={name}>{name}</li>)}</ul>
         <p className='note'>Sembilan istilah ini adalah metafora ruang di dalam ekosistem.</p><Cta href='#our-people'>Meet our people</Cta></div>
     </div></section>
@@ -180,7 +229,7 @@ export default function PublicHome({ brand, navigation, footer }: { brand: strin
     <HomePeople />
 
     <section className='closing' id='contact'><div className='wrap'>
-      <p className='micro eyebrow'>This is an open invitation</p><h2 className='display'>Better information.<br /><em>Better-informed</em> societies.</h2>
+      <h2 className='display'>Better information.<br /><em>Better-informed</em> societies.</h2>
       <div className='reference-actions'><Cta href='/alliance' tone='light'>Join the District</Cta><Cta href='/support/partnership' tone='ghost'>Collaborate with us</Cta></div>
     </div></section>
 

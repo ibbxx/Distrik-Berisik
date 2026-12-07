@@ -16,6 +16,7 @@
   --admin-line: var(--border);
   --admin-highlight: var(--accent);
   --admin-muted: var(--muted-foreground);
+  --admin-surface: #f8f5f1;
   --admin-radius: 6px;
   min-height: 100dvh;
   background: var(--admin-paper);
@@ -77,12 +78,23 @@
 
 .admin-preview-state { padding: 32px; }
 
+.admin-skip-link {
+  position: fixed;
+  z-index: 10;
+  inset: .75rem auto auto .75rem;
+  padding: .75rem 1rem;
+  background: var(--admin-white);
+  color: var(--admin-ink);
+  transform: translateY(-200%);
+}
+.admin-skip-link:focus { transform: none; }
+
 .admin-sidebar {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  background: #f7f8f9;
+  background: var(--admin-surface);
   color: var(--admin-ink);
   border-bottom: 1px solid var(--border);
 }
@@ -124,7 +136,8 @@
   border-color: transparent;
   background: transparent;
   color: var(--admin-ink);
-  font-size: .75rem;
+  font-size: .8125rem;
+  text-align: start;
 }
 .admin-sidebar :is(.admin-nav button, .admin-actions :is(a, button)):hover { background: var(--accent); color: var(--foreground); }
 .admin-sidebar .admin-nav [aria-current='page'] { background: var(--admin-highlight); color: var(--primary); font-weight: 700; box-shadow: inset 2px 0 var(--primary); }
@@ -172,7 +185,7 @@
 .admin-overview { display: grid; gap: 28px; align-items: start; }
 .admin-overview-content { min-width: 0; }
 .admin-overview-content h2 { margin-bottom: 12px; }
-.admin-overview-status { padding: 16px; border-inline-start: 2px solid var(--border); background: #f7f8f9; }
+.admin-overview-status { padding: 16px; border-block-start: 1px solid var(--border); background: var(--admin-surface); }
 .admin-overview-status > div { display: grid; gap: 8px; justify-items: start; }
 .admin-overview-status h2 { font-size: 1rem; }
 .admin-overview-count { font-weight: 600; }
@@ -354,7 +367,7 @@
   .admin-savebar { margin-inline: 0; border-top: 1px solid var(--admin-line); }
 }
 
-.admin-login { display: grid; align-content: start; justify-items: center; padding: clamp(32px, 12vh, 120px) 16px; background: #f7f8f9; }
+.admin-login { display: grid; align-content: start; justify-items: center; padding: clamp(24px, 7vh, 88px) 16px; background: var(--admin-surface); }
 .admin-login-card { width: min(100%, 420px); border: 1px solid var(--admin-line); border-radius: var(--admin-radius); }
 .admin-login-card > a { justify-self: start; }
 .admin-login-card img { object-fit: contain; }

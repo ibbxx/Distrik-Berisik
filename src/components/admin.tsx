@@ -511,6 +511,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
   const previewUrl = preview && '/admin/preview?' + new URLSearchParams({ path: preview.path, revision: String(preview.revision) })
 
   return <div className='admin-theme admin-shell'>
+    <a className='admin-skip-link' href='#admin-workspace'>Langsung ke ruang kerja</a>
     <aside className='admin-sidebar'>
       <button type='button' className='admin-wordmark' disabled={busy} onClick={() => navigate('overview')}>
         <span className='admin-brand-mark' aria-hidden>DB</span>
@@ -536,7 +537,7 @@ function Workspace({ api, user, uploadLimitMb }: { api: AdminApi; user: string; 
         </div>
       </div>
     </aside>
-    <main className='admin-workspace'>
+    <main className='admin-workspace' id='admin-workspace' tabIndex={-1}>
       <header className='admin-heading'>
         <h1 ref={headingRef} tabIndex={-1}>{section.title}</h1>
         <p>{section.description}</p>
