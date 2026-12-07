@@ -273,11 +273,26 @@ function SessionPage() {
   return (
     <>
       <PageHeader label={copy("Alliance")} title={copy("Discovery Sessions")} description={copy("Kenali sesi yang sesuai dengan tahap perkembangan atau kebutuhan organisasi Anda.")} parent={{ label: 'Alliance', href: '/alliance' }} />
-      <Section title={copy("Jenis sesi")}><ContentGrid items={mapCopy(sessions, copy)} /></Section>
-      <Section title="Hubungi tim">
-        <AllianceIntake kind='session' officialUrl={contact.sessionRequestUrl} />
-        <ActionButton href={findPath.path} label={copy(findPath.title)} />
-      </Section>
+      <div className='db-sessions-layout'>
+        <section className='db-sessions-index' aria-labelledby='session-types'>
+          <h2 id='session-types'>{copy("Jenis sesi")}</h2>
+          <ul>{sessions.map(session => (
+            <li key={session.audience}>
+              <p className='db-micro'>{copy(session.audience)}</p>
+              <h3>{copy(session.title)}</h3>
+              <p>{copy(session.description)}</p>
+            </li>
+          ))}</ul>
+        </section>
+        <section className='db-sessions-request' aria-labelledby='session-request'>
+          <h2 id='session-request'>Hubungi tim</h2>
+          <AllianceIntake kind='session' officialUrl={contact.sessionRequestUrl} />
+          <div className='db-sessions-guide'>
+            <p>Butuh bantuan memilih sesi?</p>
+            <a className='db-text-link' href={findPath.path}>{copy(findPath.title)}<ArrowUpRightIcon size={16} aria-hidden /></a>
+          </div>
+        </section>
+      </div>
     </>
   )
 }
