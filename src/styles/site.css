@@ -459,7 +459,8 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--db-line);
-  background: var(--color-ea-page);
+  border-radius: 8px;
+  background: var(--card);
   color: var(--color-ea-ink);
   font-size: 1rem;
   font-weight: 400;

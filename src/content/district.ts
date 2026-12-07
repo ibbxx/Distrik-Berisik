@@ -42,6 +42,20 @@ const legacyHomeLinks = new Map([
 
 export const districtHomeDestination = (hash: string) => legacyHomeLinks.get(hash)
 
+export const landingSections = {
+  ecosystem: 'halls', newstrict: 'exhibition', programs: 'learn', tools: 'visit',
+  alliance: 'support', research: 'field', legacy: 'lates', people: 'lates',
+  about: 'drawers', support: 'support', contact: 'contact', sessions: 'session-request',
+} as const
+
+export const landingAnchors = new Map<string, string>([
+  ['/ecosystem', landingSections.ecosystem], ['/newstrict', landingSections.newstrict], ['/programs', landingSections.programs],
+  ['/tools', landingSections.tools], ['/alliance', landingSections.alliance], ['/research', landingSections.research],
+  ['/legacy', landingSections.legacy], ['/people', landingSections.people], ['/100-voices', landingSections.people],
+  ['/about', landingSections.about], ['/support', landingSections.support], ['/contact', landingSections.contact],
+  ['/alliance/discovery-session', landingSections.sessions],
+])
+
 export const ecosystemPillars = [
   { title: 'Alliance', description: 'Professional network. Independent voices, collective strength.', path: '/alliance' },
   { title: 'Academy', description: 'Pengembangan keahlian, etika, dan kapasitas creator journalism.', path: '/programs' },

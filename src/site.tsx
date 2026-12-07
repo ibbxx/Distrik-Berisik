@@ -269,30 +269,10 @@ function AllianceSegment({ segment }: { segment: (typeof segments)[number] }) {
 
 function SessionPage() {
   const copy = useCopy("Discovery Sessions")
-  const { snapshot: { contact } } = useCms()
   return (
     <>
       <PageHeader label={copy("Alliance")} title={copy("Discovery Sessions")} description={copy("Kenali sesi yang sesuai dengan tahap perkembangan atau kebutuhan organisasi Anda.")} parent={{ label: 'Alliance', href: '/alliance' }} />
-      <div className='db-sessions-layout'>
-        <section className='db-sessions-index' aria-labelledby='session-types'>
-          <h2 id='session-types'>{copy("Jenis sesi")}</h2>
-          <ul>{sessions.map(session => (
-            <li key={session.audience}>
-              <p className='db-micro'>{copy(session.audience)}</p>
-              <h3>{copy(session.title)}</h3>
-              <p>{copy(session.description)}</p>
-            </li>
-          ))}</ul>
-        </section>
-        <section className='db-sessions-request' aria-labelledby='session-request'>
-          <h2 id='session-request'>Hubungi tim</h2>
-          <AllianceIntake kind='session' officialUrl={contact.sessionRequestUrl} />
-          <div className='db-sessions-guide'>
-            <p>Butuh bantuan memilih sesi?</p>
-            <a className='db-text-link' href={findPath.path}>{copy(findPath.title)}<ArrowUpRightIcon size={16} aria-hidden /></a>
-          </div>
-        </section>
-      </div>
+      <Suspense fallback={sectionLoading}><SessionSections /></Suspense>
     </>
   )
 }
@@ -749,6 +729,7 @@ function Interior({ path }: { path: string }) {
   }
 }
 
+const SessionSections = lazy(() => import('./components/district-sections').then(module => ({ default: module.SessionSections })))
 const ProgramBooks = lazy(() => import('./components/program-books'))
 const ProgramHighlights = lazy(() => import('./components/district-sections').then(module => ({ default: module.FeaturedPrograms })))
 const ToolPreviews = lazy(() => import('./components/district-sections').then(module => ({ default: module.ToolPreviews })))
@@ -772,12 +753,12 @@ function SiteView({ path }: { path: string }) {
   return (
     <div className='db-site' data-edition={publicEditions[section] ?? 'district'}>
       <a className='db-skip-link' href='#home'>Langsung ke isi</a>
-      <Masthead brand={brand} links={menus.navigation} current={path}
-        cta={{ path: navigation.navCta.href, label: navigation.navCta.label === 'Join Us' ? 'Kenali Alliance' : navigation.navCta.label }} />
+      {path !== '/' && <Masthead brand={brand} links={menus.navigation} current={path}
+        cta={{ path: navigation.navCta.href, label: navigation.navCta.label === 'Join Us' ? 'Kenali Alliance' : navigation.navCta.label }} />}
       <main id='home' tabIndex={-1} className={path === '/' ? 'db-directory-main' : 'db-container db-main db-editorial'}>
-        {path === '/' ? <PublicHome brand={brand} /> : <Interior path={path} />}
+        {path === '/' ? <PublicHome brand={brand} navigation={menus.navigation} footer={menus.footer} /> : <Interior path={path} />}
       </main>
-      <PublicFooter brand={brand} links={menus.footer} current={path} />
+      {path !== '/' && <PublicFooter brand={brand} links={menus.footer} current={path} />}
     </div>
   )
 }

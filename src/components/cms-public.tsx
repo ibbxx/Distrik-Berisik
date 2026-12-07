@@ -80,7 +80,7 @@ export function EditorialCollection({ collection, title, filters = false, previe
       {shown.length ? (
         <div className='db-public-list db-collection-list'>
           {shown.slice((page - 1) * limit, page * limit).map((item, index) => (
-            <article className='db-collection-entry' data-lead={!preview && filters && page === 1 && index === 0 && !needle && !rubric || undefined} key={item.id}>
+            <article className='db-collection-entry' data-lead={filters && page === 1 && index === 0 && !needle && !rubric || undefined} key={item.id}>
               {item.image && <ContentPhoto image={item.image} />}
               <div className='db-collection-entry-copy'>
                 <div className='db-collection-meta'>

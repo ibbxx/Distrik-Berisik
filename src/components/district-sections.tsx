@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { ArrowUpRight, ClipboardCheck, Compass } from 'lucide-react'
 import { resolveCmsRoute, visibleEntries } from '@/content/cms'
-import { getPathQuestion, getPathResult, qualityCriteria } from '@/content/blueprint'
+import { findPath, getPathQuestion, getPathResult, qualityCriteria, sessions } from '@/content/blueprint'
 import { useCms, useCopy } from '@/content/cms-context'
 import { districtPages, ecosystemPillars, featuredPrograms, legacyIndependence, legacyServices } from '@/content/district'
 import AllianceIntake from './alliance-intake'
@@ -51,6 +51,35 @@ export function LegacyContent() {
     <p className='db-prose mt-4'>{copy(legacyIndependence)}</p>
     <div className='db-legacy-intake'><AllianceIntake kind='support' topic='Kolaborasi LEGACY' /></div>
   </>
+}
+
+export function SessionSections() {
+  const copy = useCopy('Discovery Sessions')
+  const { snapshot: { contact } } = useCms()
+  const typesId = useId()
+  const requestId = useId()
+  return (
+    <div className='db-sessions-layout'>
+      <section className='db-sessions-index' aria-labelledby={typesId}>
+        <h2 id={typesId}>{copy("Jenis sesi")}</h2>
+        <ul>{sessions.map(session => (
+          <li key={session.audience}>
+            <p className='db-micro'>{copy(session.audience)}</p>
+            <h3>{copy(session.title)}</h3>
+            <p>{copy(session.description)}</p>
+          </li>
+        ))}</ul>
+      </section>
+      <section className='db-sessions-request' aria-labelledby={requestId}>
+        <h2 id={requestId}>Hubungi tim</h2>
+        <AllianceIntake kind='session' officialUrl={contact.sessionRequestUrl} />
+        <div className='db-sessions-guide'>
+          <p>Butuh bantuan memilih sesi?</p>
+          <a className='db-text-link' href={findPath.path}>{copy(findPath.title)}<ArrowUpRight size={16} aria-hidden /></a>
+        </div>
+      </section>
+    </div>
+  )
 }
 
 export function FeaturedPrograms() {
