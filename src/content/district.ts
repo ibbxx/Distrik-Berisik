@@ -44,14 +44,14 @@ export const districtHomeDestination = (hash: string) => legacyHomeLinks.get(has
 
 export const landingSections = {
   ecosystem: 'halls', newstrict: 'exhibition', programs: 'learn', tools: 'visit',
-  alliance: 'support', research: 'field', legacy: 'lates', people: 'lates',
-  about: 'drawers', support: 'support', contact: 'contact', sessions: 'session-request',
+  alliance: 'support', research: 'field', legacy: 'lates', people: 'our-people',
+  about: 'district-about', support: 'support', contact: 'contact', sessions: 'session-request',
 } as const
 
 export const landingAnchors = new Map<string, string>([
   ['/ecosystem', landingSections.ecosystem], ['/newstrict', landingSections.newstrict], ['/programs', landingSections.programs],
   ['/tools', landingSections.tools], ['/alliance', landingSections.alliance], ['/research', landingSections.research],
-  ['/legacy', landingSections.legacy], ['/people', landingSections.people], ['/100-voices', landingSections.people],
+  ['/legacy', landingSections.legacy], ['/people', landingSections.people], ['/100-voices', 'founding-voices'],
   ['/about', landingSections.about], ['/support', landingSections.support], ['/contact', landingSections.contact],
   ['/alliance/discovery-session', landingSections.sessions],
 ])

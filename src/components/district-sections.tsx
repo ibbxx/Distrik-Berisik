@@ -82,7 +82,7 @@ export function SessionSections() {
   )
 }
 
-export function FeaturedPrograms() {
+export function FeaturedPrograms({ editorial = false }: { editorial?: boolean }) {
   const { snapshot } = useCms()
   const detailId = useId()
   const [selected, setSelected] = useState('cjdp')
@@ -94,15 +94,21 @@ export function FeaturedPrograms() {
   const active = items.find(item => item.slug === selected) ?? items[0]
 
   return <>
-    <p className='db-prose'>From first story to the next big chapter. Belajar, bereksperimen, dan berkembang bersama.</p>
-    {active && <div className='db-program-index'>
-      <div className='db-program-options' role='group' aria-label='Pilih program'>
+    {!editorial && <p className='db-prose'>From first story to the next big chapter. Belajar, bereksperimen, dan berkembang bersama.</p>}
+    {active && <div className={editorial ? 'program-frame' : 'db-program-index'}>
+      <div className={editorial ? 'program-list' : 'db-program-options'} role='group' aria-label='Pilih program'>
         {items.map(item => <button key={item.slug} type='button' aria-controls={detailId}
-          aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>{item.label}</button>)}
+          className={editorial ? 'program-option' + (item.slug === active.slug ? ' selected' : '') : undefined}
+          aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>
+          {item.label}{editorial && <ArrowUpRight size={18} aria-hidden />}
+        </button>)}
       </div>
-      <article id={detailId} className='db-card db-program-feature' aria-live='polite'>
+      <article id={detailId} className={editorial ? 'program-detail' : 'db-card db-program-feature'} aria-live='polite'>
         <h3>{active.entry.title}</h3><p>{active.entry.description}</p>
-        <div className='db-actions'><DistrictLink href={'/programs/' + active.entry.slug}>{active.action}</DistrictLink></div>
+        {editorial && <ul className='program-meta'>{active.details.map(detail => <li key={detail}><span>{detail}</span></li>)}</ul>}
+        {editorial
+          ? <a className='btn light' href={'/programs/' + active.entry.slug}>{active.action}<ArrowUpRight size={16} aria-hidden /></a>
+          : <div className='db-actions'><DistrictLink href={'/programs/' + active.entry.slug}>{active.action}</DistrictLink></div>}
       </article>
     </div>}
   </>
