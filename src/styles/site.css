@@ -34,6 +34,11 @@
   font-weight: 400;
 }
 
+.db-site main :where(p:not(.db-label, .db-micro, .db-kicker, .db-cms-byline), blockquote, .db-bullets > li, figcaption) {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
 .db-site :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;

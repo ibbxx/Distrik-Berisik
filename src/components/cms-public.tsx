@@ -56,6 +56,7 @@ export function EditorialCollection({ collection, title, filters = false, previe
   if (filters) items.sort((a, b) => b.date.localeCompare(a.date))
   if (!items.length) return null
   const rubrics = visibleEntries(snapshot, 'rubrics')
+  const filterRubrics = rubrics.filter(category => items.some(item => item.rubric === category.id))
   const needle = query.trim().normalize('NFKC').toLocaleLowerCase('id')
   const shown = items.filter(item => (!rubric || item.rubric === rubric) &&
     (item.title + ' ' + item.description).normalize('NFKC').toLocaleLowerCase('id').includes(needle))
@@ -69,11 +70,11 @@ export function EditorialCollection({ collection, title, filters = false, previe
       {filters && (
         <div className='db-filters db-cms-filters'>
           {!preview && <label className='db-field'>{copy('Cari artikel')}<input type='search' value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></label>}
-          <div className='db-rubric-filters' role='group' aria-label={copy('Rubrik')}>
-            {[{ id: '', title: copy('Semua rubrik') }, ...rubrics].map(item =>
+          {filterRubrics.length > 0 && <div className='db-rubric-filters' role='group' aria-label={copy('Rubrik')}>
+            {[{ id: '', title: copy('Semua rubrik') }, ...filterRubrics].map(item =>
               <button type='button' key={item.id} aria-pressed={rubric === item.id}
                 onClick={() => { setRubric(item.id); setPage(1) }}>{item.title}</button>)}
-          </div>
+          </div>}
         </div>
       )}
       {shown.length ? (

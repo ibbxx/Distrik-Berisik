@@ -20,7 +20,6 @@ export default function PublicHome({ brand }: { brand: string }) {
   const [failedPoster, setFailedPoster] = useState('')
   const [role, setRole] = useState<PathRole | ''>('')
   const [need, setNeed] = useState('')
-  const [showVoices, setShowVoices] = useState(false)
   const poster = photoPlacement(snapshot.photos['hero-portrait'], images)
   const showPoster = Boolean(poster && poster.src !== failedPoster)
   const copy = useCopy('Home')
@@ -150,21 +149,20 @@ export default function PublicHome({ brand }: { brand: string }) {
       </div>
     </section>
 
-    <section className='db-home-band'>
-      <div className='db-container'>
+    <section className='db-home-band' aria-labelledby='homepage-people'>
+      <div className='db-container db-home-people'>
         <header className='db-home-band-heading'>
-          <div><p className='db-micro'>Our People</p><h2>{copy(homeSections.peopleTitle)}</h2></div>
+          <div><p className='db-micro'>Our People</p><h2 id='homepage-people'>{copy(homeSections.peopleTitle)}</h2></div>
         </header>
-        <div className='db-rubric-filters' role='group' aria-label='Jelajahi Our People'>
-          <button type='button' aria-pressed={!showVoices} onClick={() => setShowVoices(false)}>Councils</button>
-          <button type='button' aria-pressed={showVoices} onClick={() => setShowVoices(true)}>100 Voices</button>
-        </div>
-        <div className='db-home-partnership' aria-live='polite'>
-          {showVoices ? <article><h3>{voicesCopy(districtPages.voices100.title)}</h3><p>{voicesCopy(districtPages.voices100.description)}</p>
-            <a className='db-home-link' href='/100-voices'>Jelajahi visi 100 Voices <ArrowUpRight size={16} aria-hidden /></a>
-          </article> : <article><h3>{peopleCopy(peopleText.governanceTitle)}</h3><p>{peopleCopy(peopleText.governanceDescription)}</p>
-            <a className='db-home-link' href='/people'>Kenali tim <ArrowUpRight size={16} aria-hidden /></a>
-          </article>}
+        <div className='db-home-people-index'>
+          <article>
+            <h3><a href='/people'><span>{peopleCopy(peopleText.governanceTitle)}</span><ArrowUpRight size={22} aria-hidden /></a></h3>
+            <p>{peopleCopy(peopleText.governanceDescription)}</p>
+          </article>
+          <article>
+            <h3><a href='/100-voices'><span>{voicesCopy(districtPages.voices100.title)}</span><ArrowUpRight size={22} aria-hidden /></a></h3>
+            <p>{voicesCopy(districtPages.voices100.description)}</p>
+          </article>
         </div>
       </div>
     </section>

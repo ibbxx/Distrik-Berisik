@@ -228,7 +228,7 @@ function AlliancePage() {
           <p>Creator, Journalist, dan Media. Tiga jalur untuk belajar dan berkembang bersama. Setiap aplikasi ditinjau oleh tim.</p>
         </details>
       </Section>
-      <Section title='Temukan jalurmu'><Suspense fallback={null}><AudienceLinks /></Suspense></Section>
+      <Section title='Temukan jalurmu'><Suspense fallback={sectionLoading}><AudienceLinks /></Suspense></Section>
       <Section title={copy("Enam manfaat keanggotaan")}><ContentGrid items={mapCopy(benefits, copy)} /></Section>
       <Section title={copy("Keanggotaan individu dan institusi")}>
         <p className='db-prose'>{copy("Kreator dan jurnalis dapat mengajukan keanggotaan individu. Organisasi media dapat mengajukan keanggotaan institusi. Tim meninjau setiap aplikasi.")}</p>
@@ -288,8 +288,8 @@ function ProgramsPage() {
   return (
     <>
       <PageHeader label={copy("Programs")} title={copy(programsTitle)} description={copy(POSITIONING)} />
-      <Section title='Program pilihan'><Suspense fallback={null}><ProgramHighlights /></Suspense></Section>
-      <Section title='Buku program' id='books'><Suspense fallback={null}><ProgramBooks /></Suspense></Section>
+      <Section title='Program pilihan'><Suspense fallback={sectionLoading}><ProgramHighlights /></Suspense></Section>
+      <Section title='Buku program' id='books'><Suspense fallback={sectionLoading}><ProgramBooks /></Suspense></Section>
       <Section title={copy("Direktori program")}>
         <div className='db-grid'>
           {programs.filter(program => program.slug !== 'fellowship').map(program => (
@@ -355,7 +355,7 @@ function ToolsPage() {
     <>
       <PageHeader label={copy("Tools for Better Journalism")} title={copy(toolsTitle)} description={copy("Panduan untuk membuat informasi yang kredibel, bermakna, dan bertanggung jawab di platform Anda.")} />
       <Section title={copy("Panduan praktik")}><ContentGrid items={mapCopy(toolsOverview, copy)} className='db-editorial-tool-grid' /></Section>
-      <Section title='Coba cepat' id='tools-preview'><Suspense fallback={null}><ToolPreviews initialRole={initialRole} /></Suspense></Section>
+      <Section title='Coba cepat' id='tools-preview' stacked><Suspense fallback={sectionLoading}><ToolPreviews initialRole={initialRole} /></Suspense></Section>
       {visibleEntries(snapshot, 'resources').length > 0 && <EditorialCollection collection='resources' title={copy('Materi panduan')} />}
       <Section title={copy("Better Information Pledge")}>
         <p>{copy("Komitmen sukarela terhadap praktik informasi yang bertanggung jawab.")}</p>
@@ -689,7 +689,7 @@ function Interior({ path }: { path: string }) {
       return districtPage && <>
         <PageHeader label={districtCopy(districtPage.title)} title={districtCopy(districtPage.title)} description={districtCopy(districtPage.description)} />
         <div className='db-section'>
-          <Suspense fallback={null}><DistrictPageContent path={path} /></Suspense>
+          <Suspense fallback={sectionLoading}><DistrictPageContent path={path} /></Suspense>
         </div>
       </>
     case '/about': return <AboutPage />
@@ -738,6 +738,7 @@ const ProgramBooks = lazy(() => import('./components/program-books'))
 const ProgramHighlights = lazy(() => import('./components/district-sections').then(module => ({ default: module.FeaturedPrograms })))
 const ToolPreviews = lazy(() => import('./components/district-sections').then(module => ({ default: module.ToolPreviews })))
 const AudienceLinks = lazy(() => import('./components/district-sections').then(module => ({ default: module.AudienceLinks })))
+const sectionLoading = <p className='db-section-loading' role='status'>Memuat bagian ini…</p>
 
 function SiteView({ path }: { path: string }) {
   const { snapshot, preview } = useCms()

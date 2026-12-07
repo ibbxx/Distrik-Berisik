@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import { ArrowUpRight, ClipboardCheck, Compass } from 'lucide-react'
 import { resolveCmsRoute, visibleEntries } from '@/content/cms'
 import { getPathQuestion, getPathResult, qualityCriteria } from '@/content/blueprint'
 import { useCms, useCopy } from '@/content/cms-context'
@@ -55,6 +55,7 @@ export function LegacyContent() {
 
 export function FeaturedPrograms() {
   const { snapshot } = useCms()
+  const detailId = useId()
   const [selected, setSelected] = useState('cjdp')
   const published = visibleEntries(snapshot, 'programs')
   const items = featuredPrograms.flatMap(program => {
@@ -67,10 +68,10 @@ export function FeaturedPrograms() {
     <p className='db-prose'>From first story to the next big chapter. Belajar, bereksperimen, dan berkembang bersama.</p>
     {active && <div className='db-program-index'>
       <div className='db-program-options' role='group' aria-label='Pilih program'>
-        {items.map(item => <Button key={item.slug} type='button' variant={item.slug === active.slug ? 'default' : 'outline'}
-          aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>{item.label}<ArrowUpRight size={16} aria-hidden /></Button>)}
+        {items.map(item => <button key={item.slug} type='button' aria-controls={detailId}
+          aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>{item.label}</button>)}
       </div>
-      <article className='db-card db-program-feature' aria-live='polite'>
+      <article id={detailId} className='db-card db-program-feature' aria-live='polite'>
         <h3>{active.entry.title}</h3><p>{active.entry.description}</p>
         <div className='db-actions'><DistrictLink href={'/programs/' + active.entry.slug}>{active.action}</DistrictLink></div>
       </article>
@@ -105,39 +106,53 @@ export function HomeTools({ role, need, onRole, onNeed }: {
   const needs = role ? getPathQuestion(3, role)?.options ?? [] : []
   const result = role && needs.includes(need) ? getPathResult([role, '', '', need]).recommendation : null
   return <div className='db-tool-previews'>
-    <article className='db-card'>
-      <h3>Find Your Path</h3>
-      <p>Pilih peran dan kebutuhanmu untuk menemukan langkah awal yang relevan.</p>
-      <div className='db-actions' role='group' aria-label='Pilih peran'>
-        {pathRoles.map(item => <Button key={item.role} type='button' variant={role === item.role ? 'default' : 'outline'}
-          aria-pressed={role === item.role} onClick={() => onRole(item.role)}>{item.role}</Button>)}
-      </div>
-      {needs.length > 0 && <div className='db-actions' role='group' aria-label='Pilih kebutuhan'>
-        {needs.map(item => <Button key={item} type='button' variant={need === item ? 'default' : 'outline'}
-          aria-pressed={need === item} onClick={() => onNeed(item)}>{pathCopy(item)}</Button>)}
-      </div>}
-      <div className='mt-4' aria-live='polite'>
+    <article className='db-tool-panel'>
+      <header className='db-tool-heading'>
+        <h3><Compass aria-hidden size={22} />Find Your Path</h3>
+        <p>Pilih peran dan kebutuhanmu untuk menemukan langkah awal yang relevan.</p>
+      </header>
+      <fieldset className='db-tool-options'>
+        <legend>Peran</legend>
+        <div className='db-tool-choices' role='group' aria-label='Pilih peran'>
+          {pathRoles.map(item => <button key={item.role} type='button' aria-pressed={role === item.role}
+            onClick={() => onRole(item.role)}>{item.role}</button>)}
+        </div>
+      </fieldset>
+      {needs.length > 0 && <fieldset className='db-tool-options'>
+        <legend>Kebutuhan</legend>
+        <div className='db-tool-choices' role='group' aria-label='Pilih kebutuhan'>
+          {needs.map(item => <button key={item} type='button' aria-pressed={need === item}
+            onClick={() => onNeed(item)}>{pathCopy(item)}</button>)}
+        </div>
+      </fieldset>}
+      <div className='db-tool-result' aria-live='polite'>
         {result ? <><p><strong>{pathCopy(result.title)}</strong></p><p>{pathCopy(result.description)}</p>
           {resolveCmsRoute(snapshot, result.path) && <div className='db-actions'><DistrictLink href={result.path}>{pathCopy(result.label)}</DistrictLink></div>}</> :
-          <p>Pilih dua opsi untuk menampilkan rekomendasi jalur.</p>}
+          <p>{role ? 'Pilih kebutuhan untuk melihat rekomendasi.' : 'Pilihan peran menentukan opsi kebutuhan berikutnya.'}</p>}
       </div>
-      <div className='db-actions'><DistrictLink href='/tools/find-your-path'>Buka Find Your Path</DistrictLink></div>
+      <footer className='db-tool-footer'><DistrictLink href='/tools/find-your-path'>Buka Find Your Path</DistrictLink></footer>
     </article>
-    <article className='db-card'>
-      <h3>Quality Check</h3><p>Checklist sederhana sebelum karya melewati meja editorial.</p>
-      <fieldset className='my-3 grid gap-2'>
+    <article className='db-tool-panel'>
+      <header className='db-tool-heading'>
+        <h3><ClipboardCheck aria-hidden size={22} />Quality Check</h3>
+        <p>Checklist sederhana sebelum karya melewati meja editorial.</p>
+      </header>
+      <div className='db-tool-progress'>
+        <p role='status'>{checked.length} dari {qualityCriteria.length} pemeriksaan selesai.{checked.length === qualityCriteria.length && ' Karya masih memerlukan persetujuan editorial akhir.'}</p>
+        <progress aria-label='Progres pemeriksaan editorial' value={checked.length} max={qualityCriteria.length} />
+      </div>
+      <fieldset className='db-tool-checklist'>
         <legend className='sr-only'>Pemeriksaan editorial</legend>
-        {qualityCriteria.map(check => <label key={check.title} className='flex items-start gap-2'>
-          <input type='checkbox' className='mt-1' checked={checked.includes(check.title)} onChange={event => {
+        {qualityCriteria.map(check => <label key={check.title}>
+          <input type='checkbox' checked={checked.includes(check.title)} onChange={event => {
             setChecked(event.currentTarget.checked ? [...checked, check.title] : checked.filter(item => item !== check.title))
-          }} /><span><strong>{copy(check.title)}</strong> — {copy(check.description)}</span>
+          }} /><span><strong>{copy(check.title)}</strong><span>{copy(check.description)}</span></span>
         </label>)}
       </fieldset>
-      <p role='status'>{checked.length} dari {qualityCriteria.length} pemeriksaan selesai.{checked.length === qualityCriteria.length && ' Karya masih memerlukan persetujuan editorial akhir.'}</p>
-      <div className='db-actions'>
+      <footer className='db-tool-footer'>
         <Button variant='outline' type='button' onClick={() => setChecked([])}>Reset checklist</Button>
         <DistrictLink href='/tools/quality-check'>Buka Quality Check</DistrictLink>
-      </div>
+      </footer>
     </article>
   </div>
 }
