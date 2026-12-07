@@ -1,8 +1,4 @@
 .db-site {
-  --type-display: 'Courier New', Courier, monospace;
-  --type-body: var(--type-display);
-  --font-heading: var(--type-display);
-  --font-sans: var(--type-body);
   --db-label-font: var(--db-ui);
   --site-width: 80rem;
   --db-gutter: clamp(1rem, 3vw, 1.5rem);
