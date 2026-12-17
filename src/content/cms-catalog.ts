@@ -3,7 +3,7 @@ import { mapCopy, simulationDecisions } from './cms-presentation.ts'
 import { copyCatalog } from './cms-copy.ts'
 import { photoSlots } from './editorial.ts'
 import { PROGRAM_BOOKS, NETWORK_BOOKS, homeHero, homeSections } from './home.ts'
-import { districtNames, districtPages, ecosystemPillars, legacyServices, legacyIndependence, peopleText, peopleGroups, executiveTeam, advisorySeats, foundingGroups, groupCards, executiveCards, seatRoles, advisoryMandates } from './district.ts'
+import { districtNames, districtPages, ecosystemPillars, legacyServices, legacyIndependence, legacyPolicy, peopleText, peopleGroups, executiveTeam, advisorySeats, foundingGroups, groupCards, executiveCards, seatRoles, advisoryMandates } from './district.ts'
 import { dnaQuestions } from './creator-dna.ts'
 import { legacyJourney, legacyPaths } from './legacy.ts'
 import * as blueprint from './blueprint.ts'
@@ -22,7 +22,7 @@ const sharedGroups: Record<string, unknown> = {
   Footer: [site.BRAND, site.HERO, site.FOOTER_MOTTO],
   Home: [homeHero.kicker, homeHero.headline, homeHero.pathAction, homeHero.dnaAction, homeSections, blueprint.segments, blueprint.toolsTitle, blueprint.toolsOverview, site.overview, 'Mulai sebagai ', '#visit', '#halls', '/about/manifesto', '/newstrict', '/programs#books', '#session-request', '/alliance', '/research', '#our-people', '/support', '/support/partnership', 'Creators', 'Journalists', 'Media', 'Berkarya dengan substansi. Bertumbuh tanpa kehilangan tanggung jawab.', 'Perluas kemampuan bercerita, distribusi, dan koneksi dengan audiens baru.', 'Menemukan talenta, memperbarui cara bekerja, dan mengembangkan kolaborasi.'],
   Ekosistem: [districtPages.ecosystem, ecosystemPillars],
-  LEGACY: [districtPages.legacy, legacyServices, legacyIndependence, legacyJourney, legacyPaths, 'Stories have value. Impact takes work.', 'Ide proyek', 'Ubah brief', 'Kirim ke tim LEGACY',
+  LEGACY: [districtPages.legacy, legacyServices, legacyIndependence, legacyPolicy, legacyJourney, legacyPaths, 'Stories have value. Impact takes work.', 'Susun brief proyek', 'Ide proyek', 'Ubah brief', 'Kirim ke tim LEGACY',
     'Ingin menjadi mitra pendukung?', 'Tawarkan sumber daya atau kemitraan untuk mendukung proyek LEGACY.'],
   'Our People': [districtPages.people, peopleText, peopleGroups, executiveTeam, advisorySeats, foundingGroups, groupCards, executiveCards, seatRoles, advisoryMandates, 'Overview', 'One mission / Three groups', 'Different roles. Shared purpose.', 'The builders / 01', 'Executive Team.', 'Selected experience / 02', 'Advisory Council.', 'The inaugural class / 03', 'Founding Council.', 'All 24'],
   '100 Voices': [districtPages.voices100, seatRoles, 'Dari angkatan perintis lintas profesi menuju 100 suara yang berkomitmen pada informasi lebih baik. Founding Council adalah inti penggerak; Founding Members memperluas jaringan serta dampaknya.'],

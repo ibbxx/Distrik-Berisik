@@ -1,6 +1,6 @@
 import { EditableCopy } from '@/components/editable-copy'
-import { Fragment, lazy, useContext, useState, type ReactNode } from 'react'
-import { ArrowDownRight, Pause, Play } from 'lucide-react'
+import { Fragment, lazy, Suspense, useContext, useState, type ReactNode } from 'react'
+import { ArrowDownRight, ArrowRight, ChevronDown, Pause, Play } from 'lucide-react'
 import { EditorialCollection } from '@/components/cms-public'
 import EditorialPhoto from '@/components/editorial-photo'
 import { Masthead } from '@/components/public-chrome'
@@ -79,18 +79,52 @@ function HomePageDirectory() {
   </details>
 }
 
+function HomeLegacy() {
+  const services = useSiteList('legacy')
+  const editing = useContext(VisualEditing)
+  const [briefVisited, setBriefVisited] = useState(false)
+
+  return <section className='legacy' id='lates' data-edit-group='LEGACY' aria-labelledby='home-legacy-title'>
+    <div className='wrap'>
+      <div className='legacy-overview'>
+        <header className='legacy-intro'>
+          <h2 className='serif' id='home-legacy-title'><EditableCopy group='LEGACY' initial={districtPages.legacy.title} /></h2>
+          <p><EditableCopy group='LEGACY' initial={districtPages.legacy.description} /></p>
+          <a className='legacy-link' href={districtPages.legacy.path}><EditableCopy group='LEGACY' initial='Explore service ↗' /><ArrowRight size={16} aria-hidden='true' /></a>
+        </header>
+        <div>
+          {services.length > 0 && <ul className='legacy-service-list'>
+            {services.map(item => <li key={item.id}>
+              <h3><ListText list='legacy' item={item} /></h3>
+              <p><ListText list='legacy' item={item} field='description' /></p>
+            </li>)}
+          </ul>}
+          <ListControls list='legacy' />
+        </div>
+      </div>
+      <details className='legacy-brief-disclosure' open={editing || undefined} onToggle={event => {
+        if (event.currentTarget.open) setBriefVisited(true)
+      }}>
+        <summary><EditableCopy group='LEGACY' initial='Susun brief proyek' /><ChevronDown size={18} aria-hidden='true' /></summary>
+        {(editing || briefVisited) && <div className='db-legacy-content legacy-brief-panel'>
+          <Suspense fallback={loading}><LegacyJourney /></Suspense>
+        </div>}
+      </details>
+      <p className='legacy-disclaimer'><EditableCopy group='LEGACY' initial={legacyPolicy} /></p>
+    </div>
+  </section>
+}
+
 export default function PublicHome({ brand, navigation, footer }: { brand: string; navigation: Link[]; footer: Link[] }) {
   const { snapshot, images } = useCms()
   const copy = useCopy('Home')
   const newsCopy = useCopy('Insights')
   const ecosystemCopy = useCopy('Ekosistem')
-  const legacyCopy = useCopy('LEGACY')
   const allianceCopy = useCopy('Alliance')
   const researchCopy = useCopy('Research')
   const footerCopy = useCopy('Footer')
   const pillars = useSiteList('pillars')
   const researchAreas = useSiteList('research-areas')
-  const services = useSiteList('legacy')
   const placement = photoPlacement(snapshot.photos['hero-portrait'], images)
   const [failedPoster, setFailedPoster] = useState('')
   const poster = placement && placement.src !== failedPoster ? placement : null
@@ -185,14 +219,7 @@ export default function PublicHome({ brand, navigation, footer }: { brand: strin
       <EditorialCollection collection='publications' title='Publikasi riset' />
     </div></section>
 
-    <section className='legacy' id='lates' data-edit-group='LEGACY'><div className='wrap'>
-      <p className='micro eyebrow'><EditableCopy group="LEGACY" initial="Professional services by DB">{"Professional services by DB"}</EditableCopy></p>
-      <div className='legacy-head'><div className='legacy-brand' aria-hidden='true'><EditableCopy group="LEGACY" initial="LEGACY">{"LEGACY"}</EditableCopy><span>.</span></div><div className='legacy-copy'><h2 className='serif'><EditableCopy group="LEGACY" initial={'Stories have value. Impact takes work.'}>{legacyCopy('Stories have value. Impact takes work.')}</EditableCopy></h2><p><EditableCopy group="LEGACY" initial={districtPages.legacy.description}>{legacyCopy(districtPages.legacy.description)}</EditableCopy></p></div></div>
-      <div className='legacy-grid'>{services.map(item => <article className='legacy-card' key={item.id}><h3><ListText list='legacy' item={item} /></h3><p><ListText list='legacy' item={item} field='description' /></p><a href='/legacy'><EditableCopy group="LEGACY" initial="Explore service ↗">{"Explore service ↗"}</EditableCopy></a></article>)}</div>
-      <ListControls list='legacy' />
-      <p className='legacy-disclaimer'><EditableCopy group="LEGACY" initial={legacyPolicy}>{legacyCopy(legacyPolicy)}</EditableCopy></p>
-      <DeferredContent fallback={loading}><LegacyJourney /></DeferredContent>
-    </div></section>
+    <HomeLegacy />
 
     <section className='about' id='district-about' data-edit-group='About'><div className='wrap about-grid'>
       <div><p className='micro eyebrow'><EditableCopy group="About" initial="About the District">{"About the District"}</EditableCopy></p><h2 className='display'><EditableCopy group="Home" initial={homeSections.aboutTitle}>{copy(homeSections.aboutTitle)}</EditableCopy></h2></div>
