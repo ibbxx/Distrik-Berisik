@@ -1,11 +1,10 @@
 import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import Site from './site'
 import type { CmsSnapshot } from './content/cms'
-import { districtHomeDestination } from './content/district'
 import './styles/index.css'
 
 const Admin = lazy(() => import('./components/admin'))
+const Site = lazy(() => import('./site'))
 const path = window.location.pathname
 const isAdmin = path === '/admin' || path.startsWith('/admin/')
 function initialSnapshot(): CmsSnapshot | undefined {
@@ -21,15 +20,24 @@ if (import.meta.env.DEV) {
   void import('react-grab')
 }
 
-const destination = path === '/' ? districtHomeDestination(window.location.hash) : undefined
-if (destination && destination !== '/') {
-  const next = new URL(destination, window.location.origin)
-  next.search = window.location.search
-  window.location.replace(next)
-} else {
+async function start() {
+  if (path === '/' && window.location.hash) {
+    const { districtHomeDestination } = await import('./content/district')
+    const destination = districtHomeDestination(window.location.hash)
+    if (destination && destination !== '/') {
+      const next = new URL(destination, window.location.origin)
+      next.search = window.location.search
+      window.location.replace(next)
+      return
+    }
+  }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      {isAdmin ? <Suspense fallback={<p role='status'>Memuat panel admin…</p>}><Admin /></Suspense> : <Site snapshot={initialSnapshot()} />}
+      <Suspense fallback={isAdmin ? <p role='status'>Memuat panel admin…</p> : null}>
+        {isAdmin ? <Admin /> : <Site snapshot={initialSnapshot()} />}
+      </Suspense>
     </StrictMode>
   )
 }
+
+void start()

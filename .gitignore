@@ -4,3 +4,5 @@ dist/
 server/vercel-assets.mjs
 .env
 .env.*
+
+.DS_Store

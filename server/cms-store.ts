@@ -1,5 +1,6 @@
+import { withoutMedia } from '../src/content/media-cleanup.ts'
 import postgres from 'postgres'
-import { cmsMedia, collectionKeys, releaseContent, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
+import { cmsMedia, cmsMediaLocations, collectionKeys, releaseContent, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
 import type { CmsSnapshot, MediaAsset } from '../src/content/cms.ts'
 
@@ -46,8 +47,13 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
     return Boolean(row)
   }
 
-  async function draft(actor: string) {
+  async function currentDraft() {
     const [existing] = await sql<Workspace[]>`select draft, revision, release_id as "releaseId" from cms_private.workspace where singleton`
+    return existing
+  }
+
+  async function draft(actor: string) {
+    const existing = await currentDraft()
     if (existing) return existing
     return sql.begin(async tx => {
       await tx`select pg_advisory_xact_lock(hashtext('distrik-editorial-seed'))`
@@ -90,7 +96,7 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
 
   async function publish(actor: string, input: {
     releaseId: string; revision: number; scheduledAt: Date | null; cancelSchedule: boolean; restoreId?: string; note: string
-  }) {
+  }, updateContent?: (snapshot: CmsSnapshot) => CmsSnapshot) {
     return sql.begin(async tx => {
       const [workspace] = await tx<Workspace[]>`
         select draft, revision, release_id as "releaseId" from cms_private.workspace where singleton for update
@@ -105,7 +111,11 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
         select snapshot from cms_private.releases where id = ${input.restoreId ?? workspace.releaseId} and state = 'published'
       `
       if (!currentRelease) throw new CmsError(404, 'Versi terbit tidak ditemukan.')
-      const snapshot = input.restoreId ? currentRelease.snapshot : releaseContent(workspace.draft, currentRelease.snapshot)
+      if (updateContent && (input.restoreId || input.scheduledAt || input.cancelSchedule)) {
+        throw new CmsError(422, 'Rilis konten terpilih harus langsung ditayangkan dengan jadwal tetap utuh.')
+      }
+      const snapshot = updateContent ? cmsSchema.parse(updateContent(currentRelease.snapshot))
+        : input.restoreId ? currentRelease.snapshot : releaseContent(workspace.draft, currentRelease.snapshot)
       if (input.scheduledAt && input.scheduledAt.getTime() <= Date.now()) {
         throw new CmsError(422, 'Pilih jadwal di masa depan.')
       }
@@ -114,7 +124,6 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
       const ids = [...new Set(images.map(item => item.assetId))]
       const assets = ids.length ? await tx<{ id: string }[]>`select id from cms_private.media where id in ${tx(ids)}` : []
       if (assets.length !== ids.length) throw new CmsError(422, 'Salah satu foto tidak tersedia. Unggah kembali foto tersebut.')
-      if (images.some(image => !image.alt)) throw new CmsError(422, 'Isi teks alternatif untuk setiap foto yang dipakai.')
       const history = await tx<{ collection: string; id: string; slug: string }[]>`
         select distinct groups.key as collection, item->>'id' as id, item->>'slug' as slug
         from cms_private.releases r
@@ -131,7 +140,10 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
           ${input.scheduledAt}, ${input.scheduledAt ? null : new Date()}, ${workspace.releaseId}, ${input.note})
         returning id
       `
-      if (!input.scheduledAt) await tx`update cms_private.workspace set release_id = ${release.id} where singleton`
+      if (updateContent) {
+        const draft = cmsSchema.parse(updateContent(workspace.draft))
+        await tx`update cms_private.workspace set release_id = ${release.id}, draft = ${tx.json(draft)}, revision = revision + 1, updated_at = now() where singleton`
+      } else if (!input.scheduledAt) await tx`update cms_private.workspace set release_id = ${release.id} where singleton`
       return { id: release.id }
     })
   }
@@ -154,11 +166,17 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
     await sql`insert into cms_private.media (id, name, width, height) values (${asset.id}, ${asset.name}, ${asset.width}, ${asset.height})`
   }
 
+  async function cleanupCandidates() {
+    return sql<{ id: string }[]>`
+      select m.id from cms_private.media m where exists (select 1 from cms_private.releases r where jsonb_path_exists(r.snapshot, '$.** ? (@.assetId == $id)', jsonb_build_object('id', m.id::text)))
+    `
+  }
+
   async function deleteMedia(id: string, removeObjects: () => Promise<void>) {
     await sql.begin(async tx => {
       await tx`select release_id from cms_private.workspace where singleton for update`
       const [referenced] = await tx`
-        select 1 from cms_private.releases where state <> 'cancelled'
+        select 1 from cms_private.releases where (state = 'scheduled' or id = (select release_id from cms_private.workspace where singleton))
           and jsonb_path_exists(snapshot, '$.** ? (@.assetId == $id)', jsonb_build_object('id', ${id}::text))
         limit 1
       `
@@ -167,7 +185,11 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
           and jsonb_path_exists(draft, '$.** ? (@.assetId == $id)', jsonb_build_object('id', ${id}::text))
       `
       if (referenced || draftReference) {
-        throw new CmsError(409, 'Foto masih dipakai oleh draf atau riwayat penerbitan.')
+        throw new CmsError(409, 'Foto masih dipakai oleh draf, halaman publik, atau jadwal penerbitan.')
+      }
+      const history = await tx<{ id: string; snapshot: CmsSnapshot }[]>`select id, snapshot from cms_private.releases where jsonb_path_exists(snapshot, '$.** ? (@.assetId == $id)', jsonb_build_object('id', ${id}::text))`
+      for (const release of history) {
+        await tx`update cms_private.releases set snapshot = ${tx.json(cmsSchema.parse(withoutMedia(release.snapshot, id)))} where id = ${release.id}`
       }
       const deleted = await tx`delete from cms_private.media where id = ${id}`
       if (!deleted.count) throw new CmsError(404, 'Foto tidak ditemukan.')
@@ -175,13 +197,24 @@ export function openCmsStore(connectionString: string, ca?: Buffer) {
     })
   }
 
-  return { publicVersion, authorize, draft, saveDraft, listReleases, publish, cancelSchedule, listMedia, addMedia, deleteMedia, close: () => sql.end({ timeout: 2 }) }
+  return { publicVersion, authorize, currentDraft, draft, saveDraft, listReleases, publish, cancelSchedule, listMedia, addMedia, deleteMedia, cleanupCandidates, close: () => sql.end({ timeout: 2 }) }
 }
 
 export function validatePublication(snapshot: CmsSnapshot, history: { collection: string; id: string; slug: string }[]) {
+  const missingAlt = cmsMediaLocations(snapshot).filter(({ image }) => !image.alt.trim())
+  if (missingAlt.length) throw new CmsError(422, 'Isi kolom Teks alternatif pada ' + missingAlt.map(({ label }) => label).join(', ') + ', lalu klik Simpan & Tayangkan lagi.')
+
   const historicById = new Map(history.map(item => [item.collection + '/' + item.id, item.slug]))
   const historicBySlug = new Map(history.map(item => [item.collection + '/' + item.slug, item.id]))
   const links = [...snapshot.navigation, ...snapshot.footer, ...snapshot.contact.social].map(item => item.path)
+  for (const item of snapshot.lists?.tools ?? []) {
+    if (!item.title.trim() || !item.description?.trim() || !item.action?.trim() || !item.href) {
+      throw new CmsError(422, 'Lengkapi judul, ringkasan, label tombol, dan tautan kartu alat.')
+    }
+  }
+  for (const items of Object.values(snapshot.lists ?? {})) {
+    for (const item of items) if (item.href) links.push(item.href)
+  }
   links.push(snapshot.contact.registrationUrl, snapshot.contact.sessionRequestUrl)
   for (const group of Object.values(snapshot.copy)) {
     for (const [original, value] of Object.entries(group)) if (/^(\/[^/]|#)/.test(original)) links.push(value)
@@ -196,7 +229,7 @@ export function validatePublication(snapshot: CmsSnapshot, history: { collection
       const oldSlug = historicById.get(key + '/' + item.id)
       const oldId = historicBySlug.get(key + '/' + item.slug)
       if ((oldSlug && oldSlug !== item.slug) || (oldId && oldId !== item.id)) {
-        throw new CmsError(422, 'Slug versi terbit terkunci · ' + item.slug)
+        throw new CmsError(422, 'Alamat halaman yang sudah terbit tidak bisa diubah · ' + item.slug)
       }
       const completeCreator = key === 'creators' && item.title && item.creator?.consent && !item.creator.placeholder
       const seededPlaceholder = key === 'creators' && !item.title && item.creator?.placeholder &&

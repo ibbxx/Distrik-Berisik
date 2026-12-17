@@ -1,16 +1,20 @@
-import { intakeKinds, intakeStatuses } from '../src/lib/alliance-intake.ts'
+import { intakeKinds, intakeStatuses, intakeTopics } from '../src/lib/alliance-intake.ts'
 import type { openPostgresIntakeStore } from './intake-postgres.ts'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createClient } from '@supabase/supabase-js'
 import sharp, { type Sharp } from 'sharp'
 import { z } from 'zod'
-import { cmsMedia, photoVariantLimitKb } from '../src/content/cms.ts'
+import { cmsMedia, photoWidths, type CmsSnapshot } from '../src/content/cms.ts'
 import { CmsError } from './cms-store.ts'
 import type { openCmsStore } from './cms-store.ts'
 
 const bucketName = 'distrik-editorial'
-const sizes = [480, 960, 1600]
+const photoBudgets = {
+  480: { target: 70_000, limit: 100_000 },
+  960: { target: 150_000, limit: 220_000 },
+  1600: { target: 280_000, limit: 400_000 }
+} as const
 const uuidPattern = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 export const mediaPath = new RegExp('^/media/(' + uuidPattern + ')/(480|960|1600)\\.webp$')
 const idSchema = z.uuid()
@@ -47,31 +51,41 @@ export function sendJson(res: ServerResponse, status: number, value: object) {
 export type CmsStore = ReturnType<typeof openCmsStore>
 export type CmsServices = {
   identify: (token: string) => Promise<string | null>
-  upload: (input: Buffer, name: string) => Promise<{ id: string; name: string; width: number; height: number }>
+  upload: (input: Buffer, name: string) => Promise<{
+    id: string; name: string; width: number; height: number; variantWidths: [number, number, number]; largestBytes: number
+  }>
   remove: (id: string) => Promise<void>
   previewUrls: (ids: string[]) => Promise<Record<string, string>>
   download: (id: string, width: number) => Promise<Blob | null>
 }
 
-async function encodePhotoVariant(source: Sharp, width: number) {
+async function encodePhotoVariant(source: Sharp, size: (typeof photoWidths)[number], preferLossless: boolean) {
+  const { target, limit } = photoBudgets[size]
+  let width: number = size
   let height = 2000
-  let quality = 82
+  const resized = () => source.clone().resize({ width, height, fit: 'inside', withoutEnlargement: true })
+
+  if (preferLossless) {
+    const lossless = await resized().webp({ lossless: true }).toBuffer({ resolveWithObject: true })
+    if (lossless.data.byteLength <= target) return lossless
+  }
 
   while (true) {
-    const variant = await source.clone()
-      .resize({ width, height, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality }).toBuffer({ resolveWithObject: true })
-    if (variant.data.byteLength <= photoVariantLimitKb * 1000) return variant
+    const encode = (quality: number) => resized()
+      .webp({ quality, alphaQuality: 100, smartSubsample: true }).toBuffer({ resolveWithObject: true })
+    const detailed = await encode(86)
+    if (detailed.data.byteLength <= target) return detailed
+    const balanced = await encode(80)
+    if (balanced.data.byteLength <= target) return balanced
+    if (detailed.data.byteLength <= limit) return detailed
+    if (balanced.data.byteLength <= limit) return balanced
 
-    if (quality === 82) {
-      quality = 62
-      continue
-    }
-
-    const { width: actualWidth, height: actualHeight } = variant.info
+    // Shrink very dense photos before lowering quality further.
+    const { width: actualWidth, height: actualHeight } = balanced.info
     if (actualWidth === 1 && actualHeight === 1) throw new Error('Photo exceeds size limit')
-    width = Math.max(1, Math.floor(actualWidth * 0.8))
-    height = Math.max(1, Math.floor(actualHeight * 0.8))
+    const scale = Math.min(0.9, Math.sqrt(limit / balanced.data.byteLength) * 0.95)
+    width = Math.max(1, Math.floor(actualWidth * scale))
+    height = Math.max(1, Math.floor(actualHeight * scale))
   }
 }
 
@@ -81,7 +95,7 @@ export function supabaseCmsServices(url: string, publishableKey: string, secretK
   const bucket = createClient(url, secretKey, options).storage.from(bucketName)
 
   async function remove(id: string) {
-    const result = await bucket.remove(sizes.map(width => id + '/' + width + '.webp'))
+    const result = await bucket.remove(photoWidths.map(width => id + '/' + width + '.webp'))
     if (result.error) throw new CmsError(503, 'Penyimpanan foto sedang tidak tersedia.')
   }
 
@@ -100,15 +114,20 @@ export function supabaseCmsServices(url: string, publishableKey: string, secretK
         if (!metadata.format || !['jpeg', 'png', 'webp'].includes(metadata.format) || (metadata.pages ?? 1) > 1) {
           throw new Error('Unsupported format')
         }
-        const rotated = source.rotate()
-        variants = await Promise.all(sizes.map(width => encodePhotoVariant(rotated, width)))
-        const { width, height } = variants[variants.length - 1].info
-        asset = { name, width, height }
+        const rotated = source.autoOrient()
+        const preferLossless = metadata.hasAlpha && metadata.width * metadata.height <= 160_000
+        variants = await Promise.all(photoWidths.map(width => encodePhotoVariant(rotated, width, preferLossless)))
+        const largest = variants.reduce((largest, variant) => variant.info.width > largest.info.width ? variant : largest)
+        asset = {
+          name, width: largest.info.width, height: largest.info.height,
+          variantWidths: [variants[0].info.width, variants[1].info.width, variants[2].info.width],
+          largestBytes: Math.max(...variants.map(variant => variant.data.byteLength))
+        }
       } catch {
         throw new CmsError(422, 'Gunakan foto JPEG, PNG, atau WebP yang valid hingga 24 megapiksel.')
       }
       const id = randomUUID()
-      const results = await Promise.allSettled(sizes.map(async (width, index) => {
+      const results = await Promise.allSettled(photoWidths.map(async (width, index) => {
         const response = await bucket.upload(id + '/' + width + '.webp', variants[index].data, { contentType: 'image/webp', upsert: false })
         if (response.error) throw response.error
       }))
@@ -134,6 +153,22 @@ export function supabaseCmsServices(url: string, publishableKey: string, secretK
 }
 
 export function createCmsApi(store: CmsStore, services: CmsServices, uploadLimitMb: number, intakeReview?: ReturnType<typeof openPostgresIntakeStore>) {
+  function draftImages(snapshot: CmsSnapshot) {
+    return services.previewUrls([...new Set(cmsMedia(snapshot, true).map(image => image.assetId))])
+  }
+
+  async function cleanup(before: { assetId: string }[], snapshot: CmsSnapshot) {
+    const retained = new Set(cmsMedia(snapshot).map(image => image.assetId))
+    const candidates = await store.cleanupCandidates().catch(() => [])
+    for (const id of new Set([...before.map(image => image.assetId), ...candidates.map(asset => asset.id)])) {
+      if (retained.has(id)) continue
+      try { await store.deleteMedia(id, () => services.remove(id)) } catch (error) {
+        if (error instanceof CmsError && [404, 409].includes(error.status)) continue
+        return 'Konten tersimpan, tetapi pembersihan foto gagal. Coba simpan dan terbitkan kembali.'
+      }
+    }
+    return ''
+  }
   return async (req: IncomingMessage, res: ServerResponse, url: URL, origin: string) => {
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw new CmsError(403, 'Buka panel dari alamat situs ini.')
@@ -146,12 +181,16 @@ export function createCmsApi(store: CmsStore, services: CmsServices, uploadLimit
       const path = url.pathname.slice('/api/admin/'.length)
       if (path === 'intake' || path.startsWith('intake/')) {
         if (!intakeReview) throw new CmsError(503, 'Antrean belum terhubung.')
+        if (path === 'intake/status' && method === 'GET') {
+          await intakeReview.check()
+          return sendJson(res, 200, { connected: true })
+        }
         if (path === 'intake' && method === 'GET') {
           const query = z.object({
-            kind: z.enum(intakeKinds).nullable(), status: z.enum(intakeStatuses).nullable(),
+            kind: z.enum(intakeKinds).nullable(), status: z.enum(intakeStatuses).nullable(), topic: z.enum(intakeTopics).nullable(),
             page: z.coerce.number().int().min(1).max(10_000)
-          }).parse({ kind: url.searchParams.get('kind'), status: url.searchParams.get('status'), page: url.searchParams.get('page') ?? 1 })
-          const rows = await intakeReview.listPage(query.kind, query.status, (query.page - 1) * 50)
+          }).parse({ kind: url.searchParams.get('kind'), status: url.searchParams.get('status'), topic: url.searchParams.get('topic'), page: url.searchParams.get('page') ?? 1 })
+          const rows = await intakeReview.listPage(query.kind, query.status, (query.page - 1) * 50, query.topic)
           return sendJson(res, 200, { rows: rows.slice(0, 50), more: rows.length > 50 })
         }
         const match = new RegExp('^intake/(' + uuidPattern + ')$').exec(path)
@@ -171,17 +210,29 @@ export function createCmsApi(store: CmsStore, services: CmsServices, uploadLimit
       if (path === 'published' && method === 'GET') return sendJson(res, 200, await store.publicVersion())
       if (path === 'draft' && method === 'PUT') {
         const input = z.object({ revision: revisionSchema, snapshot: z.unknown() }).parse(await readJson(req))
-        return sendJson(res, 200, await store.saveDraft(input.revision, input.snapshot))
+        const start = performance.now()
+        const before = await store.draft(actor)
+        const saved = await store.saveDraft(input.revision, input.snapshot)
+        const savedAt = performance.now()
+        const cleanupWarning = await cleanup(cmsMedia(before.draft), saved.draft)
+        res.setHeader('Server-Timing', 'save;dur=' + (savedAt - start).toFixed(1) + ', cleanup;dur=' + (performance.now() - savedAt).toFixed(1))
+        return sendJson(res, 200, { ...saved, cleanupWarning })
       }
       if (path === 'preview' && method === 'GET') {
         const workspace = await store.draft(actor)
-        return sendJson(res, 200, { ...workspace, images: await services.previewUrls([...new Set(cmsMedia(workspace.draft).map(image => image.assetId))]) })
+        return sendJson(res, 200, { ...workspace, images: await draftImages(workspace.draft) })
       }
       if (path === 'publish' && method === 'POST') {
         const input = publishSchema.parse(await readJson(req))
-        return sendJson(res, 201, await store.publish(actor, {
+        const start = performance.now()
+        const before = await store.publicVersion()
+        const result = await store.publish(actor, {
           ...input, scheduledAt: input.scheduledAt ? new Date(input.scheduledAt) : null
-        }))
+        })
+        const publishedAt = performance.now()
+        const cleanupWarning = !input.scheduledAt ? await cleanup(cmsMedia(before.snapshot), (await store.publicVersion()).snapshot) : ''
+        res.setHeader('Server-Timing', 'publish;dur=' + (publishedAt - start).toFixed(1) + ', cleanup;dur=' + (performance.now() - publishedAt).toFixed(1))
+        return sendJson(res, 201, { ...result, cleanupWarning })
       }
       if (path === 'releases' && method === 'GET') return sendJson(res, 200, { releases: await store.listReleases() })
       const scheduled = new RegExp('^schedule/(' + uuidPattern + ')$').exec(path)
@@ -190,6 +241,10 @@ export function createCmsApi(store: CmsStore, services: CmsServices, uploadLimit
         return sendJson(res, 200, { cancelled: true })
       }
       if (path === 'media' && method === 'GET') {
+        if (url.searchParams.get('scope') === 'draft') {
+          const { draft } = await store.draft(actor)
+          return sendJson(res, 200, { images: await draftImages(draft) })
+        }
         const assets = await store.listMedia()
         return sendJson(res, 200, { assets, images: await services.previewUrls(assets.map(asset => asset.id)) })
       }

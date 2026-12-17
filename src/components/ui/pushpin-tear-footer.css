@@ -49,6 +49,10 @@
 .tpf a:hover { text-decoration: underline; text-underline-offset: .23em; }
 .tpf-toast { position: absolute; inset-block-start: 100%; inset-inline-end: 0; background: var(--tpf-on-sheet); color: var(--tpf-sheet); padding: .35rem .7rem; z-index: 1; }
 .tpf-sheet-content .tpf-dropdown-panel :focus-visible { outline-color: var(--ring); }
+@media (prefers-reduced-motion: no-preference) {
+  .tpf-dropdown-panel { animation: tpf-dropdown-in 180ms ease-out; }
+  @keyframes tpf-dropdown-in { from { opacity: 0; } }
+}
 .tpf-status { display: inline-flex; align-items: center; min-height: 44px; margin-top: .75rem; text-decoration: underline; text-underline-offset: .23em; }
 .tpf-news { margin-top: 1rem; display: grid; gap: .5rem; max-width: 26rem; }
 .tpf-news > div { display: flex; flex-wrap: wrap; gap: .5rem; }

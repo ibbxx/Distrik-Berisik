@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import test from 'node:test'
 import sharp from 'sharp'
-import { cmsMedia, cmsPublicPaths, mediaUrl, newEntry, publicContact, publicMenus, releaseContent, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
+import { cmsMedia, cmsPublicPaths, cmsText, mediaUrl, newEntry, photoSrcSet, publicContact, publicMenus, releaseContent, resolveCmsRoute, retiredCmsDestination, seedCms } from '../src/content/cms.ts'
 import { foundingSeats } from '../src/content/district.ts'
 import { overview, sitePages } from '../src/content/site.ts'
 import { cmsSchema } from '../src/content/cms-schema.ts'
@@ -11,14 +11,22 @@ import { supabaseCmsServices } from '../server/cms-http.ts'
 import { validatePublication } from '../server/cms-store.ts'
 import { createCmsRequestHandler } from '../server/cms-server.ts'
 
+test('teks bawaan baru tetap memakai kunci CMS lama dan menghormati suntingan', () => {
+  const initial = 'Better information.'
+  assert.equal(cmsText(seedCms, 'Contact', initial), 'Bergabung atau bekerja sama')
+  const snapshot = { ...seedCms, copy: { Contact: { [initial]: 'Temui tim kami' } } }
+  assert.equal(cmsText(snapshot, 'Contact', initial), 'Temui tim kami')
+})
+
 test('gambar merek dan sampul dari rilis tersedia melalui server publik', async () => {
   const snapshot = structuredClone(seedCms)
   const image = () => ({ assetId: randomUUID(), alt: 'Gambar uji', caption: '', credit: '', creditUrl: '', x: 50, y: 50 })
   const favicon = snapshot.photos.favicon = image()
   const logo = snapshot.photos['admin-login-logo'] = image()
+  const hero = snapshot.photos['hero-portrait'] = { ...image(), variantWidths: [480, 910, 1200] }
   const cover = snapshot.collections.programs[0].program.bookCover = image()
   const published = cmsSchema.parse(snapshot)
-  assert.deepEqual(cmsMedia(published).map(item => item.assetId), [favicon.assetId, logo.assetId, cover.assetId])
+  assert.deepEqual(cmsMedia(published).map(item => item.assetId), [favicon.assetId, logo.assetId, hero.assetId, cover.assetId])
 
   const handle = await createCmsRequestHandler({
     origin: 'http://localhost',
@@ -41,9 +49,22 @@ test('gambar merek dan sampul dari rilis tersedia melalui server publik', async 
   assert.doesNotMatch((await get('/sitemap.xml')).body, /m-score|editorial-simulation|creator-network\//)
   assert.doesNotMatch((await get('/')).body, /"slug":"(?:m-score|investigator|explainer|commentator)"/)
   assert((await get('/')).body.includes('href="' + mediaUrl(favicon.assetId, 480) + '"'))
+  assert((await get('/')).body.includes('imagesrcset="' + photoSrcSet(hero) + '"'))
+  assert.doesNotMatch((await get('/about')).body, /imagesrcset=/)
   assert((await get('/admin')).body.includes('name="db-login-logo" content="' + mediaUrl(logo.assetId, 480) + '"'))
   assert.equal((await get(mediaUrl(cover.assetId))).status, 200)
   assert.equal((await get(mediaUrl(randomUUID()))).status, 404)
+})
+
+test('validasi tayang menunjukkan lokasi foto yang belum punya teks alternatif', () => {
+  const draft = structuredClone(seedCms)
+  const image = { assetId: randomUUID(), alt: '', caption: '', credit: '', creditUrl: '', x: 50, y: 50 }
+  draft.photos['home-story'] = image
+  draft.seo['/'] = { title: '', description: '', image }
+  assert.throws(() => validatePublication(draft, []), {
+    status: 422,
+    message: /Dokumentasi beranda.*Foto SEO halaman \//,
+  })
 })
 
 test('seed CMS mempertahankan alias dan menahan konten contoh', () => {
@@ -63,11 +84,11 @@ test('seed CMS mempertahankan alias dan menahan konten contoh', () => {
   assert(!publicPaths.some(path => /editorial-simulation|m-score|creator-network\//.test(path)))
 })
 
-test('kontak publik melengkapi snapshot lama dan menjaga tautan CMS', () => {
+test('kontak publik melengkapi email lama dan menghormati penghapusan media sosial', () => {
   const legacy = { ...seedCms.contact, email: '', social: [] }
   const instagram = { path: 'https://www.instagram.com/distrik_berisik/', label: 'Instagram' }
   assert.equal(publicContact(legacy).email, 'berisikberdampak@gmail.com')
-  assert.deepEqual(publicContact(legacy).social, [instagram])
+  assert.deepEqual(publicContact(legacy).social, [])
 
   const configured = {
     ...legacy, email: 'editor@example.com',
@@ -147,7 +168,7 @@ test('artikel terbit memiliki rute langsung dan arsip menghilangkan rutenya', ()
   assert.equal(resolveCmsRoute(draft, '/insights/catatan-qa'), undefined)
 })
 
-test('unggahan foto menyimpan tiga versi WebP dengan ukuran maksimum 400 KB', async context => {
+test('unggahan foto menyimpan varian WebP dengan batas ukuran masing-masing', async context => {
   const width = 1600
   const height = 1800
   const pixels = createHash('shake256', { outputLength: width * height * 3 }).update('dense photo').digest()
@@ -161,17 +182,43 @@ test('unggahan foto menyimpan tiga versi WebP dengan ukuran maksimum 400 KB', as
 
   const services = supabaseCmsServices('https://example.test', 'test-publishable', 'test-secret')
   const asset = await services.upload(input, 'foto-uji.jpg')
+  const budgets = { '480.webp': 100_000, '960.webp': 220_000, '1600.webp': 400_000 }
   assert.deepEqual([...uploads.keys()].sort(), ['1600.webp', '480.webp', '960.webp'])
-  for (const [name, bytes] of uploads) {
-    assert(bytes.byteLength <= 400_000, name + ' melebihi batas')
+  for (const [index, name] of Object.keys(budgets).entries()) {
+    const bytes = uploads.get(name)
+    assert(bytes.byteLength <= budgets[name], name + ' melebihi batas')
     const metadata = await sharp(bytes).metadata()
     assert.equal(metadata.format, 'webp')
     assert(metadata.width <= Number.parseInt(name, 10))
+    assert.equal(asset.variantWidths[index], metadata.width)
     if (name === '1600.webp') {
-      assert(metadata.width < width, 'Foto detail perlu diperkecil setelah kualitas diturunkan')
+      assert(metadata.width < width, 'Foto yang sangat padat perlu diperkecil')
       assert.deepEqual([asset.width, asset.height], [metadata.width, metadata.height])
     }
   }
+  assert.equal(asset.largestBytes, Math.max(...[...uploads.values()].map(bytes => bytes.byteLength)))
+})
+
+test('foto kecil tetap pada ukuran asli, transparansi dan orientasi dipertahankan', async context => {
+  const uploads = new Map()
+  context.mock.method(globalThis, 'fetch', async (url, request) => {
+    const path = new URL(url).pathname
+    uploads.set(path.split('/').slice(-2).join('/'), request.body)
+    return Response.json({ Key: 'test' })
+  })
+  const services = supabaseCmsServices('https://example.test', 'test-publishable', 'test-secret')
+  const source = sharp({ create: { width: 180, height: 120, channels: 4, background: { r: 60, g: 140, b: 220, alpha: 0.5 } } })
+  const png = await services.upload(await source.clone().png().toBuffer(), 'grafik.png')
+  const preview = await sharp(uploads.get(png.id + '/480.webp')).raw().toBuffer()
+  assert.deepEqual([...preview.subarray(0, 4)], [60, 140, 220, 128])
+  assert.deepEqual(png.variantWidths, [180, 180, 180])
+  assert.equal(photoSrcSet({ assetId: png.id, variantWidths: png.variantWidths }), mediaUrl(png.id, 480) + ' 180w')
+
+  const rotated = await services.upload(await source.jpeg().withMetadata({ orientation: 6 }).toBuffer(), 'potret.jpg')
+  assert.deepEqual([rotated.width, rotated.height], [120, 180])
+  const metadata = await sharp(uploads.get(rotated.id + '/1600.webp')).metadata()
+  assert.equal(metadata.exif, undefined)
+  assert.equal(metadata.orientation, undefined)
 })
 
 test('rilis mempertahankan naskah publik saat pembaruan masih ditinjau', () => {

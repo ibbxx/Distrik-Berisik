@@ -58,11 +58,18 @@ export const editorialSimulation = {
 }
 
 export const toolsOverview = [
-  { ...findPath, description: 'Jawab empat pertanyaan dan dapatkan langkah berikutnya sebagai kreator, jurnalis, atau organisasi media.' },
-  { title: 'Creator DNA', path: '/tools/creator-dna', description: 'Jawab enam pertanyaan untuk melihat kecenderungan berkarya sebagai Investigator, Explainer, atau Commentator.' },
-  { title: 'Quality Check', path: '/tools/quality-check', description: 'Tinjau karya dengan enam kriteria editorial, lalu unduh checklist untuk disimpan.' },
-  { title: 'Information Diet', path: '/tools/information-diet', description: 'Hitung perkiraan jam dan hari per tahun yang Anda gunakan untuk mengonsumsi informasi.' }
+  { ...findPath, description: 'Jawab empat pertanyaan dan dapatkan langkah berikutnya sebagai kreator, jurnalis, atau organisasi media.', output: 'Rencana tiga langkah yang bisa diunduh, rekomendasi program atau jalur dukungan, dan jenis sesi yang sesuai.' },
+  { title: 'Creator DNA', path: '/tools/creator-dna', description: 'Jawab enam pertanyaan untuk melihat kecenderungan berkarya sebagai Investigator, Explainer, atau Commentator.', output: 'Peran dengan skor tertinggi dan persentase untuk ketiga peran, yang bisa diunduh.' },
+  { title: 'Quality Check', path: '/tools/quality-check', description: 'Tinjau karya dengan enam kriteria editorial, lalu unduh checklist untuk disimpan.', output: 'Jumlah kriteria yang sudah diperiksa dan daftar centang yang bisa diunduh, termasuk kriteria yang masih kosong.' },
+  { title: 'Information Diet', path: '/tools/information-diet', description: 'Hitung perkiraan jam dan hari per tahun yang Anda gunakan untuk mengonsumsi informasi.', output: 'Estimasi waktu konsumsi informasi dalam jam dan hari per tahun, diperbarui saat penggeser diubah.' }
 ]
+
+export const pathChoiceHelp = [
+  'Peran menentukan pilihan kebutuhan berikutnya. Tim media mendapat rencana kerja dan jenis sesi untuk organisasi.',
+  'Tingkat pengalaman menentukan jenis sesi untuk kreator dan jurnalis. Jika belum punya kebutuhan khusus, tingkat ini juga membantu memilih rekomendasi awal.',
+  'Format membantu menyesuaikan isi rencana tiga langkah. Anda bisa melewati pilihan ini.',
+  'Kebutuhan utama menentukan rekomendasi. Misalnya, Find My People mengarah ke Alliance dan Explore Global Opportunities mengarah ke Creator Media Exchange.'
+] as const
 
 export const pathQuestions = [
   { title: 'What best describes you?', options: segments.map(segment => segment.title) },
@@ -154,12 +161,12 @@ export function getPathResult([segment, level, format, need]: readonly PathAnswe
   else if (level === 'Established' && need === 'Contribute') recommendation = contribute
   else if (starter) recommendation = starterResources
 
-  let roadmap = roadmaps.general
-  if (media) roadmap = roadmaps.media
-  else if (format === 'Podcast') roadmap = roadmaps.podcast
-  else if (starter && (format === 'Short-form Video' || format === 'Long-form Video' || format === 'News Reporting')) roadmap = roadmaps.reporting
+  let roadmapKey: keyof typeof roadmaps = 'general'
+  if (media) roadmapKey = 'media'
+  else if (format === 'Podcast') roadmapKey = 'podcast'
+  else if (starter && (format === 'Short-form Video' || format === 'Long-form Video' || format === 'News Reporting')) roadmapKey = 'reporting'
 
-  return { recommendation, roadmap, session, starter }
+  return { recommendation, roadmap: roadmaps[roadmapKey], roadmapKey, session, starter }
 }
 
 export const qualityCriteria = [

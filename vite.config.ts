@@ -65,7 +65,8 @@ const localCms: Plugin = {
     server.httpServer?.once('close', () => { void Promise.all([runtime.store?.close(), intake.intakeWriter?.close(), intake.intakeReview?.close()]) })
     server.middlewares.use((req, res, next) => {
       const path = req.url?.split('?')[0] ?? ''
-      const api = path.startsWith('/api/admin/') || (path === '/api/alliance-intake' && Boolean(runtime.store && intake.intakeWriter))
+      const api = path.startsWith('/api/admin/') || (path === '/api/alliance-intake' &&
+        (server.config.mode !== 'intake' || Boolean(runtime.store && intake.intakeWriter)))
       const pageRequest = req.method === 'GET' || req.method === 'HEAD'
       const page = pageRequest && (path === '/admin' || path.startsWith('/admin/') || path === '/sitemap.xml' ||
         (req.headers.accept?.includes('text/html') && path.startsWith('/') && !path.startsWith('//') &&

@@ -130,3 +130,30 @@ export const peopleText = {
 }
 
 export const legacyIndependence = 'Kerja sama LEGACY mengikuti kebutuhan proyek. Keputusan editorial Newstrict berada di tangan tim redaksi.'
+
+export const groupCards = {
+  executive: { label: '01 / Delivery', stat: 'Leadership & Operations' },
+  advisory: { label: '02 / Guidance', stat: '5–7 Advisors / Proposed' },
+  founding: { label: '03 / Community', stat: '24 Founding Seats / Proposed' }
+}
+
+export const executiveCards = [
+  { label: 'Founder & CEO', photo: '', status: 'Lihat profil', body: 'Founder & CEO Distrik Berisik. Memimpin arah institusi, pengembangan ekosistem creator journalism, serta jembatan antara kreator, jurnalis, dan media.', note: '' },
+  { label: 'Think / Programs & Research', photo: 'women/22', status: 'Posisi belum terisi', body: 'Fungsi inti untuk CJDP, riset, kurikulum, dan evaluasi dampak.', note: '' },
+  { label: 'Create / Creative & Digital', photo: 'men/11', status: 'Posisi belum terisi', body: 'Memimpin produk editorial, desain, produksi, dan distribusi digital.', note: '' },
+  { label: 'Connect / Ecosystem & Relations', photo: 'women/15', status: 'Posisi belum terisi', body: 'Mengelola creator relations, aliansi, dan relasi komunitas.', note: '' },
+  { label: 'Grow / Future Function', photo: 'men/36', status: 'Usulan posisi', body: 'Fungsi tahap berikutnya untuk pendanaan dan kemitraan, dengan batas editorial yang jelas.', note: '' }
+]
+
+export const seatRoles = { CR: 'Creator', JR: 'Journalist', NM: 'New Media Builder' }
+export const seatCategories = { CR: 'creator', JR: 'journalist', NM: 'media' }
+export const advisoryMandates = [
+  'Kursi ini ideal untuk figur senior yang menjaga kualitas, etika, dan kredibilitas.',
+  'Fokus pada industri media, kepemimpinan, dan keberlanjutan organisasi.',
+  'Membawa perspektif riset, pendidikan, dan perilaku informasi.',
+  'Menyumbang wawasan tentang produk digital, algoritma, dan distribusi.',
+  'Memperkuat tata kelola, organisasi, dan kolaborasi strategis.'
+]
+
+
+export const districtNames = ['Newsroom', 'Library', 'Lab', 'Academy', 'Plaza', 'Studio', 'Forum', 'Gateway', 'Town Hall']

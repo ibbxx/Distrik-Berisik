@@ -48,29 +48,13 @@ Siapkan server Node 22 dan HTTPS untuk staging serta produksi. Atur `PUBLIC_ORIG
 
 Simpan foto yang telah disetujui di `public/photos/` lalu isi `editorialPhotos` di [src/content/editorial.ts](../src/content/editorial.ts) dengan URL lokal seperti `/photos/nama-foto.webp`, deskripsi `alt`, dan dimensi asli. Tambahkan `caption`, `credit`, dan `creditUrl` bila tersedia. Untuk potret, isi `photo` pada profil terkait di [src/content/site.ts](../src/content/site.ts). Placeholder muncul ketika slot belum diisi atau berkas gagal dimuat.
 
-## Uji penerimaan lokal
+## Uji penerimaan dan Kotak Masuk
 
-Gunakan Node.js dengan modul SQLite bawaan yang aktif. Mode ini diuji dengan Node.js 22.23.3.
+Gunakan proyek pengujian dengan skema CMS, migrasi dukungan dan kontak, serta akun pengirim dan peninjau. Isi `DATABASE_URL` dan `ALLIANCE_REVIEW_DATABASE_URL` untuk proyek itu, aktifkan `PUBLIC_INTAKE_ENABLED=true`, lalu jalankan `npm run dev`.
 
-```sh
-npm run dev -- --mode intake --host 127.0.0.1 --port 4180 --strictPort
-```
+Kirim data contoh dari Alliance, Discovery Sessions, dukungan, LEGACY, dan Kontak. Cocokkan nomor referensi pada konfirmasi dengan entri di **Admin → Kotak Masuk**. Ulangi pengiriman yang sama dan pastikan hanya ada satu entri. Ubah statusnya dari Baru ke Diproses dan Selesai.
 
-Buka `http://127.0.0.1:4180/alliance/apply` atau `http://127.0.0.1:4180/alliance/discovery-session` dan kirim data contoh. Nomor referensi tampil setelah data tercatat. Pengiriman ulang dengan isian dan referensi percobaan yang sama memberi tanda terima yang sama.
-
-```sh
-npm run intake:review -- list
-npm run intake:review -- show <referensi>
-npm run intake:review -- status <referensi> in_review
-```
-
-Untuk SQLite, antrean tersedia melalui akun sistem yang memiliki akses ke berkas basis data. Data uji tersimpan di folder sementara privat akun tersebut. Status yang tersedia di kedua mode adalah `pending`, `in_review`, dan `closed`.
-
-### Pratinjau dengan Postgres
-
-Gunakan akun login pengirim dan peninjau dari hasil migrasi master. Keduanya memiliki grup hak akses tersendiri untuk pengiriman dan peninjauan.
-
-Di `.env`, isi `DATABASE_URL` dengan URL Postgres akun pengirim dan `ALLIANCE_REVIEW_DATABASE_URL` dengan URL akun peninjau. Kedua variabel dipakai di sisi server. Pengujian klien lokal mengikuti perintah di atas dan berlaku untuk data contoh. Jika `DATABASE_URL` kosong, preview memakai SQLite.
+Uji endpoint arsip lokal dengan `node --test tests/alliance-intake.test.mjs`. Formulir publik mengirim ketika endpoint terhubung ke Kotak Masuk admin.
 
 ## P0 Peluncuran
 

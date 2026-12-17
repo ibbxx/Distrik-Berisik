@@ -1,16 +1,16 @@
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { EditorialImage } from './editorial.ts'
-import { cmsText, mediaUrl, seedCms } from './cms.ts'
+import { cmsText, mediaUrl, photoSrcSet, seedCms } from './cms.ts'
 import type { CmsSnapshot, MediaPlacement } from './cms.ts'
 import { navigation } from './site.ts'
 
-const CmsContext = createContext<{ snapshot: CmsSnapshot; preview: boolean; images: Record<string, string> }>({ snapshot: seedCms, preview: false, images: {} })
+const CmsContext = createContext<{ snapshot: CmsSnapshot; preview: boolean; search?: string; images: Record<string, string> }>({ snapshot: seedCms, preview: false, images: {} })
 
-export function CmsProvider({ snapshot, preview = false, images = {}, children }: {
-  snapshot: CmsSnapshot; preview?: boolean; images?: Record<string, string>; children: ReactNode
+export function CmsProvider({ snapshot, preview = false, search, images = {}, children }: {
+  snapshot: CmsSnapshot; preview?: boolean; search?: string; images?: Record<string, string>; children: ReactNode
 }) {
-  return <CmsContext.Provider value={{ snapshot, preview, images }}>{children}</CmsContext.Provider>
+  return <CmsContext.Provider value={{ snapshot, preview, search, images }}>{children}</CmsContext.Provider>
 }
 
 export function useCms() {
@@ -46,6 +46,6 @@ export function photoPlacement(placement: MediaPlacement | null | undefined, ima
     width: placement.width, height: placement.height,
     caption: placement.caption, credit: placement.credit, creditUrl: placement.creditUrl,
     focalPoint: [placement.x, placement.y],
-    srcSet: preview ? undefined : ([480, 960, 1600] as const).map(width => mediaUrl(placement.assetId, width) + ' ' + width + 'w').join(', ')
+    srcSet: preview ? undefined : photoSrcSet(placement)
   }
 }

@@ -12,7 +12,7 @@ Situs publik dan panel editorial Distrik Berisik.
 
 Jalankan `npm run dev` untuk mengembangkan situs dan buka [panel admin lokal](http://localhost:5173/admin) setelah konfigurasi CMS di `.env` terisi. Untuk menguji hasil build di server Node, jalankan `npm run build` lalu `npm start`. Jalankan `node --test tests/*.test.mjs` untuk tes otomatis.
 
-[Roadmap dan setup Supabase](./docs/ROADMAP.md) · [Prototype](./docs/reference/Distrik_Berisik.html) · [Website Blueprint](./docs/reference/Distrik_Berisik_Website_Blueprint.pdf)
+[Panduan desain](./docs/design.md) · [Roadmap dan setup Supabase](./docs/ROADMAP.md) · [Prototype](./docs/reference/Distrik_Berisik.html) · [Website Blueprint](./docs/reference/Distrik_Berisik_Website_Blueprint.pdf)
 
 ## Staging di Vercel
 
@@ -33,9 +33,9 @@ Panel di Preview membaca dan mengubah data pada proyek Supabase yang ditunjuk ol
 
 ## Formulir dan operasional
 
-Buka **Admin → Operasional** untuk memfilter aplikasi Alliance, Discovery Session, dan tawaran dukungan, membuka detail, serta menyimpan status peninjauan. Data kiriman berada di skema privat. Daftar hanya memuat referensi, jenis, waktu, dan status. Detail terbatas pada admin yang terdaftar.
+Buka **Admin → Kotak Masuk** untuk memfilter aplikasi Alliance, Discovery Session, tawaran dukungan, dan brief proyek LEGACY, membuka detail, serta menyimpan status peninjauan. Data kiriman berada di skema privat. Daftar menampilkan jenis, konteks, waktu, status, dan asal jika tersedia. Detail terbatas pada admin yang terdaftar.
 
-Gunakan akun basis data pengirim dan peninjau yang dibuat oleh setup awal. Untuk proyek yang sudah memiliki skema, terapkan migrasi `extend_intake_for_support` sebelum mengaktifkan formulir.
+Gunakan akun basis data pengirim dan peninjau dari setup awal. Terapkan `extend_intake_for_support` dan `extend_intake_for_contact` sesuai urutan sebelum mengaktifkan formulir.
 
 | Variabel | Penggunaan |
 | --- | --- |
@@ -43,6 +43,6 @@ Gunakan akun basis data pengirim dan peninjau yang dibuat oleh setup awal. Untuk
 | `ALLIANCE_REVIEW_DATABASE_URL` | Koneksi server untuk akun peninjau. |
 | `PUBLIC_INTAKE_ENABLED` | Setel `true` setelah konfigurasi, uji kirim, dan penanggung jawab peninjauan tersedia. |
 
-Tautan pendaftaran atau permintaan sesi dari Pengaturan tetap diprioritaskan. Formulir internal tampil bila penerimaan aktif. Jika kanal tersebut belum tersedia, tombol mengarah ke kontak resmi. Staging menggunakan basis data dan akun peninjau terpisah. Lihat panduan CA dan koneksi di [Roadmap](./docs/ROADMAP.md).
+Formulir Alliance, Discovery Sessions, dukungan, brief LEGACY, dan Kontak mengirim ke Kotak Masuk yang sama. Minat program dan permintaan newsletter juga masuk melalui formulir Kontak dengan topik masing-masing. Saat penerimaan nonaktif, formulir menampilkan status dan opsi coba lagi. Admin dapat menggunakan email secara manual dari bagian Tindak lanjut. Staging menggunakan basis data dan akun peninjau terpisah. Lihat panduan CA dan koneksi di [Roadmap](./docs/ROADMAP.md).
 
-Di **Koleksi**, atur naskah Newstrict atau publikasi riset menjadi **Draf**, **Dalam peninjauan**, atau **Siap terbit**. Tinjau dan terbitkan konten siap dari **Penerbitan**. Jika pembaruan masih ditinjau, versi sebelumnya tetap tersedia. Gambar diunggah melalui ikon pada lokasi, naskah, atau profil yang bersangkutan.
+Di **Halaman Situs**, buka Newstrict atau Riset dan pilih **Kelola daftar konten**. Atur status naskah menjadi **Draf**, **Dalam peninjauan**, atau **Siap terbit**. Tinjau dan terbitkan naskah siap dari **Tinjau & Terbitkan**. Jika pembaruan masih ditinjau, versi sebelumnya tetap tersedia. Gambar diunggah melalui ikon pada lokasi, naskah, atau profil yang bersangkutan.

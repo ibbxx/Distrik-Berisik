@@ -1,12 +1,13 @@
 import { ImagePlus, RefreshCw, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { emptySeo, entryBases, mediaSlots, newEntry } from '@/content/cms'
-import { PROGRAM_BOOKS } from '@/content/home'
+import { emptySeo, mediaSlots, newEntry, slotLabels } from '@/content/cms'
 import type { CmsBlock, CmsEntry, CmsSnapshot, Collection, MediaPlacement } from '@/content/cms'
 
 export type MediaEditor = {
   images: Record<string, string>
+  error: string
+  retry: () => void
   upload: (file: File, apply: (placement: MediaPlacement) => void) => void
 }
 
@@ -63,14 +64,16 @@ export function ListEditor<T>({ title, rows, onChange, empty, render }: {
   </section>
 }
 
-export function ImageField({ label, value, onChange, media, ratio = '16 / 9', removable = true }: {
+export function ImageField({ label, value, onChange, media, ratio = '16 / 9', removable = true, compact = false }: {
   label: string; value: MediaPlacement | null; onChange: (value: MediaPlacement | null) => void
-  media: MediaEditor; ratio?: string; removable?: boolean
+  media: MediaEditor; ratio?: string; removable?: boolean; compact?: boolean
 }) {
+  const [failedSource, setFailedSource] = useState<string>()
   const source = value ? media.images[value.assetId] : undefined
+  const broken = Boolean(source && failedSource === source)
   const UploadIcon = value ? RefreshCw : ImagePlus
   const uploadLabel = (value ? 'Ganti ' : 'Unggah ') + label.toLocaleLowerCase('id')
-  const removeLabel = 'Lepas ' + label.toLocaleLowerCase('id')
+  const removeLabel = 'Hapus ' + label.toLocaleLowerCase('id')
   return <section className='admin-subsection admin-image-field'>
     <div className='admin-actions'>
       <h4 className='admin-image-label'>{label}</h4>
@@ -86,9 +89,15 @@ export function ImageField({ label, value, onChange, media, ratio = '16 / 9', re
         title={removeLabel} onClick={() => onChange(null)}><X size={18} aria-hidden /></button>}
     </div>
     {value && <>
-      {source && <img className='admin-image-preview' src={source} alt={value.alt} loading='lazy'
+      <p className='admin-muted'>Foto yang dihapus dibersihkan permanen setelah disimpan dan diterbitkan, bila tidak dipakai di bagian lain.</p>
+      {source && !broken && <img className='admin-image-preview' src={source} alt={value.alt} loading='lazy' onError={() => setFailedSource(source)}
         style={{ aspectRatio: ratio, objectPosition: value.x + '% ' + value.y + '%' }} />}
-      <Field label='Teks alternatif' value={value.alt} onChange={alt => onChange({ ...value, alt })} />
+      {(broken || (!source && media.error)) && <div className='admin-actions'>
+        <p role='status'>{media.error || 'Pratinjau foto tidak tersedia.'}</p>
+        <button type='button' onClick={media.retry}>Muat ulang foto</button>
+      </div>}
+      <details open={!compact}><summary>Keterangan dan aksesibilitas gambar</summary>
+      <Field label='Deskripsi untuk pembaca layar' value={value.alt} onChange={alt => onChange({ ...value, alt })} />
       <Field label='Keterangan foto' value={value.caption} onChange={caption => onChange({ ...value, caption })} />
       <details className='admin-details'><summary>Kredit dan posisi foto</summary>
         <div className='admin-fields-grid'>
@@ -98,6 +107,7 @@ export function ImageField({ label, value, onChange, media, ratio = '16 / 9', re
           <label className='admin-field'>Fokus atas–bawah<input type='range' min={0} max={100} value={value.y} onChange={event => onChange({ ...value, y: event.target.valueAsNumber })} /></label>
         </div>
       </details>
+      </details>
     </>}
   </section>
 }
@@ -106,8 +116,8 @@ export function SeoFields({ value, onChange, media }: {
   value: CmsEntry['seo']; onChange: (value: CmsEntry['seo']) => void; media: MediaEditor
 }) {
   return <div className='admin-row-editor'>
-    <Field label='Judul SEO' value={value.title} onChange={title => onChange({ ...value, title })} />
-    <Field label='Deskripsi SEO' value={value.description} onChange={description => onChange({ ...value, description })} />
+    <Field label='Judul di hasil pencarian' value={value.title} onChange={title => onChange({ ...value, title })} />
+    <Field label='Deskripsi di hasil pencarian' value={value.description} onChange={description => onChange({ ...value, description })} />
     <ImageField label='Gambar tautan' value={value.image} onChange={image => onChange({ ...value, image })} media={media} />
   </div>
 }
@@ -160,9 +170,9 @@ function recordOptions(snapshot: CmsSnapshot, collection: Collection, placeholde
   ]
 }
 
-export function EntryEditor({ item, collection, snapshot, media, onChange, slugLocked }: {
+export function EntryEditor({ item, collection, snapshot, media, onChange, slugLocked, initialSection }: {
   item: CmsEntry; collection: Collection; snapshot: CmsSnapshot; media: MediaEditor
-  onChange: (item: CmsEntry) => void; slugLocked: boolean
+  onChange: (item: CmsEntry) => void; slugLocked: boolean; initialSection?: 'photos'
 }) {
   const article = collection === 'articles'
   const publication = article || collection === 'publications'
@@ -177,23 +187,24 @@ export function EntryEditor({ item, collection, snapshot, media, onChange, slugL
   }
 
   return <div className='admin-form-grid'>
-    <details name='entry-editor' className='admin-details admin-entry-details' open>
+    <details name='entry-editor' className='admin-details admin-entry-details' open={initialSection !== 'photos'}>
       <summary>Informasi utama</summary>
       <div className='admin-entry-main'>
     <div className='admin-fields-grid'>
       <Field label={collection === 'creators' || collection === 'authors' ? 'Nama' : 'Judul'} value={item.title} onChange={setTitle} />
-      <Field label={slugLocked ? 'Alamat halaman (terkunci)' : 'Alamat halaman (slug)'} readOnly={slugLocked} value={item.slug} onChange={slug => onChange({ ...item, slug })} />
+      <Field label={slugLocked ? 'Alamat halaman (terkunci)' : 'Alamat halaman'} readOnly={slugLocked} value={item.slug} onChange={slug => onChange({ ...item, slug })} />
     </div>
     <Field label={collection === 'creators' ? 'Bio' : 'Ringkasan'} value={item.description} onChange={description => onChange({ ...item, description })} multiline />
     <Check label='Arsipkan dari situs publik' checked={item.archived} onChange={archived => onChange({ ...item, archived })} />
     {collection === 'rubrics' && <Field label='Contoh judul' value={item.sample} onChange={sample => onChange({ ...item, sample })} />}
       </div>
     </details>
-    <details name='entry-editor' className='admin-details admin-entry-details'>
+    <details name='entry-editor' className='admin-details admin-entry-details' open={initialSection === 'photos'}>
       <summary>Foto dan sampul</summary>
+    {program && <p className='admin-muted'>Foto utama tampil di halaman detail. Sampul buku memakai desain bawaan saat belum diunggah.</p>}
     <ImageField label={collection === 'creators' ? 'Potret' : 'Foto utama'} value={item.image}
       onChange={image => onChange({ ...item, image })} media={media} ratio={collection === 'creators' ? '4 / 5' : '16 / 9'} />
-    {program && PROGRAM_BOOKS.some(book => book.href === entryBases.programs + item.slug) && (
+    {program && (
         <ImageField label='Ilustrasi sampul buku Program' value={program.bookCover ?? null} media={media} ratio='72 / 100'
           onChange={bookCover => onChange({ ...item, program: { ...program, bookCover } })} />
       )}
@@ -241,8 +252,9 @@ export function EntryEditor({ item, collection, snapshot, media, onChange, slugL
         onChange={rubric => onChange({ ...item, rubric })} />}
       </div>
     </details>}
-    {(publication || program || creator) && <details name='entry-editor' className='admin-details admin-entry-details'><summary>Isi</summary><ListEditor<CmsBlock> title='Blok isi' rows={item.blocks} onChange={blocks => onChange({ ...item, blocks })}
+    {(publication || program || creator || collection === 'rubrics') && <details name='entry-editor' className='admin-details admin-entry-details'><summary>{collection === 'rubrics' ? 'Cakupan rubrik' : 'Isi'}</summary><ListEditor<CmsBlock> title='Blok isi' rows={item.blocks} onChange={blocks => onChange({ ...item, blocks })}
       empty={() => ({ type: 'paragraph', text: '' })} render={(value, set) => <BlockEditor value={value} onChange={set} media={media} />} /></details>}
+    {(publication || program || creator) && <details name='entry-editor' className='admin-details'><summary>Pencarian dan pratinjau tautan</summary><SeoFields value={item.seo} onChange={seo => onChange({ ...item, seo })} media={media} /></details>}
     {publication && <details name='entry-editor' className='admin-details'>
       <summary>Sumber, transparansi, dan artikel terkait</summary>
       <Field label='Keterangan transparansi atau konflik kepentingan' value={item.disclosure} onChange={disclosure => onChange({ ...item, disclosure })} multiline />
@@ -259,18 +271,12 @@ export function EntryEditor({ item, collection, snapshot, media, onChange, slugL
       <ListEditor title='Artikel terkait' rows={item.related} onChange={related => onChange({ ...item, related })} empty={() => ''}
         render={(id, set) => <Select label='Pilih artikel' value={id} onChange={set} options={recordOptions(snapshot, 'articles', 'Pilih artikel').filter(option => option.value !== item.id)} />} />
     </details>}
-    {(publication || program || creator) && <details name='entry-editor' className='admin-details'><summary>SEO dan gambar berbagi</summary>
-      <SeoFields value={item.seo ?? emptySeo} onChange={seo => onChange({ ...item, seo })} media={media} />
-    </details>}
+
   </div>
 }
 
 const ratios = { square: '1 / 1', landscape: '3 / 2', wide: '16 / 9', portrait: '4 / 5' }
-export const slotLabels: Record<string, string> = {
-  'hero-portrait': 'Grafis hero beranda', 'home-story': 'Dokumentasi beranda', 'about-archive': 'Arsip About',
-  'alliance-fieldwork': 'Kegiatan Alliance', 'programs-documentation': 'Dokumentasi program',
-  'research-fieldwork': 'Dokumentasi Beyond Attention', 'insights-editorial': 'Foto Newstrict', favicon: 'Favicon (ikon tab)', 'admin-login-logo': 'Logo layar masuk admin'
-}
+export { slotLabels } from '@/content/cms'
 
 export function MediaSlots({ snapshot, onChange, media, slots }: {
   snapshot: CmsSnapshot; onChange: (next: CmsSnapshot) => void; media: MediaEditor; slots: string[]
@@ -278,10 +284,10 @@ export function MediaSlots({ snapshot, onChange, media, slots }: {
   return <div className='admin-stack'>
     {Object.entries(mediaSlots).filter(([slot]) => slots.length ? slots.includes(slot) : !['creator-portrait', 'favicon', 'admin-login-logo'].includes(slot)).map(([slot, spec]) => (
       <details className='admin-details admin-slot' key={slot}>
-        <summary><span>{slotLabels[slot]}</span><span className='admin-badge' data-tone={snapshot.photos[slot] ? 'ok' : undefined}>
-          {snapshot.photos[slot] ? 'Foto dipilih' : 'Bawaan'}
+        <summary><span>{slotLabels[slot] ?? spec.placeholder}</span><span className='admin-badge' data-tone={snapshot.photos[slot] ? 'ok' : undefined}>
+          {snapshot.photos[slot] ? 'Foto dipilih' : 'Belum diunggah'}
         </span></summary>
-      <ImageField label={slotLabels[slot] ?? slot} value={snapshot.photos[slot] ?? null}
+      <ImageField label={slotLabels[slot] ?? spec.placeholder} value={snapshot.photos[slot] ?? null}
         media={media} ratio={ratios[spec.ratio as keyof typeof ratios]}
         onChange={image => onChange({ ...snapshot, photos: { ...snapshot.photos, [slot]: image } })} />
       </details>

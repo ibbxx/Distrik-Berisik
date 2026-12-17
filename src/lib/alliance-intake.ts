@@ -1,15 +1,28 @@
-import { getPathQuestion, getSessionForProfile } from '../content/blueprint.ts'
+import { getPathQuestion, getSessionForProfile, joinPath, sessionPath, supportRoutes } from '../content/blueprint.ts'
+import { legacyPaths } from '../content/legacy.ts'
 
 export const intakeEndpoint = '/api/alliance-intake'
 export const intakeConsentVersion = 'alliance-intake-local-v1'
 export const postgresIntakeConsentVersion = 'alliance-intake-postgres-preview-v1'
 export const liveIntakeConsentVersion = 'district-intake-v1'
 export const supportTopics = ['Pendanaan misi', 'Kemitraan', 'Dukungan sumber daya', 'Kolaborasi LEGACY'] as const
-export const intakeKinds = ['application', 'session', 'support'] as const
+export const legacyBriefTopic = 'Brief proyek LEGACY'
+export const contactTopics = ['Pertanyaan umum', 'Pertanyaan program', 'Minat program', 'Kemitraan', 'Kolaborasi', 'Newsletter'] as const
+export const intakeTopics = [...supportTopics, legacyBriefTopic, ...contactTopics.filter(topic => topic !== 'Kemitraan')] as const
+export const intakeKinds = ['application', 'session', 'support', 'contact'] as const
 export const intakeStatuses = ['pending', 'in_review', 'closed'] as const
 export type IntakeMode = 'local' | 'postgres' | 'live'
 export type IntakeKind = (typeof intakeKinds)[number]
 export type IntakeStatus = (typeof intakeStatuses)[number]
+
+export function intakeSourceLabel(path: string) {
+  if (path === '/') return 'Beranda'
+  if (path === joinPath) return 'Pendaftaran Alliance'
+  if (path === sessionPath) return 'Discovery Sessions'
+  if (path === '/legacy') return 'LEGACY'
+  if (path === '/contact') return 'Halaman Kontak'
+  return supportRoutes.find(route => route.path === path)?.title ?? path
+}
 
 export interface IntakeReceipt {
   reference: string
@@ -25,7 +38,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function validateIntake(value: unknown, consentVersion = intakeConsentVersion) {
   if (!isRecord(value) || (value.kind !== 'application' && value.kind !== 'session' &&
-      !(value.kind === 'support' && consentVersion === liveIntakeConsentVersion))
+      !((value.kind === 'support' || value.kind === 'contact') && consentVersion === liveIntakeConsentVersion))
     || value.consentVersion !== consentVersion || typeof value.requestId !== 'string'
     || !uuid.test(value.requestId) || !isRecord(value.fields)) return null
 
@@ -38,13 +51,25 @@ export function validateIntake(value: unknown, consentVersion = intakeConsentVer
   const name = read('Nama', 120)
   const address = read('Email', 254)
   if (!name || !address || !email.test(address) || fields.website) return null
+  if (value.kind === 'contact') {
+    const topic = read('Topik', 80)
+    const notes = read('Catatan', 2000)
+    if (!topic || !notes || !contactTopics.some(option => option === topic)) return null
+    return { requestId: value.requestId, kind: 'contact' as const, consentVersion: value.consentVersion,
+      data: { name, email: address, topic, notes, ...(value.source === '/contact' ? { source: '/contact' } : {}) } }
+  }
   if (value.kind === 'support') {
     const topic = read('Topik', 80)
     const notes = read('Catatan', 2000)
-    if (!topic || !notes || !supportTopics.some(option => option === topic)) return null
+    const legacyPath = read('Jalur LEGACY', 30)
+    const isBrief = topic === legacyBriefTopic
+    if (!topic || !notes || (!isBrief && !supportTopics.some(option => option === topic))) return null
+    if (isBrief && (notes.length > 800 || !legacyPaths.some(path => path.id === legacyPath))) return null
+    const paths = isBrief ? ['/', '/legacy'] : ['/legacy', ...supportRoutes.map(route => route.path)]
+    const source = typeof value.source === 'string' && paths.includes(value.source) ? value.source : undefined
     return {
-      requestId: value.requestId, kind: value.kind, consentVersion: value.consentVersion,
-      data: { name, email: address, topic, notes }
+      requestId: value.requestId, kind: 'support' as const, consentVersion: value.consentVersion,
+      data: { name, email: address, topic, notes, ...(isBrief && legacyPath ? { legacyPath } : {}), ...(source ? { source } : {}) }
     }
   }
 
@@ -53,7 +78,9 @@ export function validateIntake(value: unknown, consentVersion = intakeConsentVer
   if (!segment || !level
     || !getPathQuestion(0)?.options.includes(segment) || !getPathQuestion(1)?.options.includes(level)) return null
 
-  const profile = { name, email: address, segment, level }
+  const paths = value.kind === 'session' ? ['/', sessionPath] : [joinPath]
+  const source = typeof value.source === 'string' && paths.includes(value.source) ? value.source : undefined
+  const profile = { name, email: address, segment, level, ...(source ? { source } : {}) }
   if (value.kind === 'session') {
     const format = read('Format', 60)
     const need = read('Kebutuhan', 80)
@@ -62,7 +89,7 @@ export function validateIntake(value: unknown, consentVersion = intakeConsentVer
       || !need || !getPathQuestion(3, segment)?.options.includes(need) || notes === null) return null
 
     return {
-      requestId: value.requestId, kind: value.kind, consentVersion: value.consentVersion,
+      requestId: value.requestId, kind: 'session' as const, consentVersion: value.consentVersion,
       data: { ...profile, format, need, notes, sessionType: getSessionForProfile(segment, level).title }
     }
   }
@@ -82,7 +109,7 @@ export function validateIntake(value: unknown, consentVersion = intakeConsentVer
   }
 
   return {
-    requestId: value.requestId, kind: value.kind, consentVersion: value.consentVersion,
+    requestId: value.requestId, kind: 'application' as const, consentVersion: value.consentVersion,
     data: { ...profile, city, portfolio, need, motivation }
   }
 }
@@ -93,6 +120,9 @@ export type IntakeReviewRow = IntakeReceipt & {
   kind: IntakeKind
   createdAt: string
   updatedAt: string
+  context?: string | null
+  topic?: string | null
+  source?: string | null
 }
 export type IntakeReviewDetail = IntakeReviewRow & {
   consentVersion: string

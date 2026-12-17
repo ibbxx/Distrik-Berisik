@@ -1,3 +1,4 @@
+import { EditableCopy } from '@/components/editable-copy'
 import { useCopy } from '@/content/cms-context'
 import { useState } from 'react'
 import { estimateInformationDiet } from '@/content/blueprint'
@@ -14,10 +15,11 @@ export default function InformationDiet() {
 
   return (
     <section className='db-card db-quiz' aria-labelledby='diet-calculator'>
-      <h2 id='diet-calculator'>{copy("Kalkulator konsumsi informasi")}</h2>
+      <h2 id='diet-calculator'><EditableCopy group="Information Diet" initial={"Kalkulator konsumsi informasi"}>{copy("Kalkulator konsumsi informasi")}</EditableCopy></h2>
+      <p className='db-muted'><EditableCopy group='Information Diet' initial='Geser waktu layar dan porsi konsumsi informasi untuk melihat perubahan perkiraan jam dan hari per tahun.' /></p>
       <div className='db-diet-control'>
-        <label htmlFor='diet-hours'>{copy("Waktu layar per hari")}</label>
-        <span aria-hidden='true'>{hours}{copy(" jam")}</span>
+        <label htmlFor='diet-hours'><EditableCopy group="Information Diet" initial={"Waktu layar per hari"}>{copy("Waktu layar per hari")}</EditableCopy></label>
+        <span aria-hidden='true'>{hours}<EditableCopy group="Information Diet" initial={" jam"}>{copy(" jam")}</EditableCopy></span>
         <input
           id='diet-hours'
           type='range'
@@ -30,7 +32,7 @@ export default function InformationDiet() {
         />
       </div>
       <div className='db-diet-control'>
-        <label htmlFor='diet-share'>{copy("Porsi konsumsi informasi")}</label>
+        <label htmlFor='diet-share'><EditableCopy group="Information Diet" initial={"Porsi konsumsi informasi"}>{copy("Porsi konsumsi informasi")}</EditableCopy></label>
         <span aria-hidden='true'>{informationShare}%</span>
         <input
           id='diet-share'
@@ -44,10 +46,10 @@ export default function InformationDiet() {
         />
       </div>
       <div className='db-diet-estimate' role='status' aria-atomic='true'>
-        <p><strong>{numberFormat.format(Math.round(annualHours))}</strong>{copy(" jam per tahun")}</p>
-        <p>{dayFormat.format(annualDays)}{copy(" hari per tahun")}</p>
+        <p><strong>{numberFormat.format(Math.round(annualHours))}</strong><EditableCopy group="Information Diet" initial={" jam per tahun"}>{copy(" jam per tahun")}</EditableCopy></p>
+        <p>{dayFormat.format(annualDays)}<EditableCopy group="Information Diet" initial={" hari per tahun"}>{copy(" hari per tahun")}</EditableCopy></p>
       </div>
-      <p className='db-muted'>{copy("Estimasi berdasarkan kebiasaan yang Anda masukkan untuk membantu refleksi.")}</p>
+      <p className='db-muted'><EditableCopy group="Information Diet" initial={"Estimasi berdasarkan kebiasaan yang Anda masukkan untuk membantu refleksi."}>{copy("Estimasi berdasarkan kebiasaan yang Anda masukkan untuk membantu refleksi.")}</EditableCopy></p>
     </section>
   )
 }

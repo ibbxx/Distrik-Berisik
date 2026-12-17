@@ -1,0 +1,61 @@
+export const legacyJourney = {
+  title: 'Ide bagus butuh lebih dari perhatian.',
+  intro: 'Buka peluang pendanaan, temukan kolaborator, dan wujudkan karya yang berdampak. Pilih kebutuhanmu untuk menyusun langkah berikutnya.',
+  note: 'LEGACY masih dalam tahap pengembangan konsep. Pendanaan merupakan penjajakan sponsor, hibah, atau mitra; bukan pemberian dana langsung atau jaminan pendanaan.',
+  choose: 'Apa yang ingin kamu wujudkan?',
+  how: 'Cukup tiga langkah.',
+  start: 'Mulai dari satu ide.',
+  name: 'Nama / organisasi',
+  focus: 'Kebutuhan',
+  story: 'Ceritakan ide singkat',
+  placeholder: 'Apa idenya? Untuk siapa? Dukungan seperti apa yang dibutuhkan?',
+  requiredStory: 'Ceritakan ide kamu sebelum membuat brief.',
+  action: 'Mulai dari ide kamu',
+  create: 'Buat ringkasan kebutuhan',
+  local: 'Susun brief di halaman ini. Setelah selesai, kamu bisa menyalinnya atau mengirimkannya ke tim LEGACY.',
+  result: 'Brief sudah tersusun.',
+  copy: 'Salin brief',
+  copied: 'Brief disalin.',
+  copyError: 'Salin manual teks brief di atas.',
+  contact: 'Hubungi tim LEGACY',
+  send: 'Kirim brief ke tim LEGACY',
+  sent: 'Brief LEGACY tercatat.',
+  draft: 'DISTRIK BERISIK / LEGACY — BRIEF DRAFT',
+  status: 'Status: draf lokal. Belum dikirim dan bukan pengajuan pendanaan.',
+  training: 'Butuh pelatihan? Lihat DB Academy',
+  news: 'Mencari liputan atau berita? Buka Newstrict',
+  services: 'Lingkup layanan LEGACY',
+}
+
+export const legacyPaths = [
+  {
+    id: 'funding', title: 'Cari Pendanaan & Dukungan',
+    description: 'Kami bantu merapikan proposal dan memetakan peluang sponsor, hibah, atau mitra yang relevan jika tersedia. Bukan jaminan dana tersedia atau disetujui.',
+    tags: ['Pitch deck', 'Funding fit', 'Partner outreach'],
+    steps: [
+      { title: 'Ceritakan ide dan kebutuhanmu', description: 'Jelaskan persoalan, penerima manfaat, kisaran kebutuhan, dan alasan proyekmu penting.', output: 'Hasil: ringkasan ide dan kebutuhan pendanaan.' },
+      { title: 'Petakan kemungkinan dukungan', description: 'Tinjau kelayakan, dokumen, dan kesesuaian peluang sponsor, hibah, atau mitra yang dapat dijajaki.', output: 'Hasil: rekomendasi persiapan dan peluang potensial, jika tersedia.' },
+      { title: 'Ajukan dan tindak lanjuti', description: 'Pengajuan melalui jalur resmi pemberi dana dan bergantung pada seleksi mereka.', output: 'Hasil: rencana tindak lanjut, bukan janji dana cair.' },
+    ],
+  },
+  {
+    id: 'production', title: 'Buat Karya & Kampanye',
+    description: 'Kolaborasi produksi dokumenter, video, podcast, kampanye edukatif, dan aktivasi kreator sesuai tujuan serta kesepakatan proyek.',
+    tags: ['Creative concept', 'Production', 'Campaign delivery'],
+    steps: [
+      { title: 'Ceritakan karya yang diinginkan', description: 'Jelaskan persoalan, audiens, keluaran yang dibutuhkan, dan gambaran jadwal.', output: 'Hasil: brief kreatif sederhana.' },
+      { title: 'Rancang cerita dan ruang lingkup', description: 'Susun konsep, format, jadwal, anggaran awal, dan pembagian peran.', output: 'Hasil: proposal kerja dan rencana produksi.' },
+      { title: 'Produksi dan evaluasi', description: 'Karya dibuat sesuai kesepakatan, lalu dievaluasi dari kualitas dan hasilnya.', output: 'Hasil: aset akhir dan laporan evaluasi.' },
+    ],
+  },
+  {
+    id: 'strategy', title: 'Bangun Strategi Media & Narasi',
+    description: 'Riset audiens, arah cerita, dan strategi komunikasi untuk organisasi atau media yang ingin dikenal karena substansinya.',
+    tags: ['Audience research', 'Narrative map', 'Action plan'],
+    steps: [
+      { title: 'Kenali tantangan komunikasi', description: 'Ceritakan posisi organisasi, audiens, pesan yang ingin dibangun, dan hambatannya.', output: 'Hasil: rumusan masalah dan sasaran.' },
+      { title: 'Cari arah yang masuk akal', description: 'Tinjau audiens, pesan, kanal, dan bukti yang mendukung narasi.', output: 'Hasil: peta narasi dan rencana tindakan.' },
+      { title: 'Uji lalu perbaiki', description: 'Uji strategi dalam ruang lingkup yang disepakati dan sesuaikan dengan temuan.', output: 'Hasil: panduan implementasi dan evaluasi.' },
+    ],
+  },
+]

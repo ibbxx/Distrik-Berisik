@@ -4,7 +4,7 @@ import { useState, type FormEventHandler } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/login-page-utils/field'
-import distrikBerisikLogo from '../../../image.png'
+import distrikBerisikLogo from '../../assets/distrik-berisik-logo.webp'
 
 type LoginPageProps = {
   enabled: boolean | null
@@ -21,15 +21,12 @@ export function LoginPage({ enabled, busy, message, onSubmit }: LoginPageProps) 
         <a href='/' aria-label='Beranda Distrik Berisik'>
           <img src={logo} alt='' width={72} height={72} onError={() => setLogo(distrikBerisikLogo)} />
         </a>
-        <div>
-          <h1>Masuk panel admin</h1>
-          <FieldDescription>Gunakan akun yang diberi akses untuk mengelola situs.</FieldDescription>
-        </div>
+        <h1>Masuk panel admin</h1>
             {enabled === null ? (
-              <FieldDescription role='status'>Memeriksa koneksi panel…</FieldDescription>
+              <FieldDescription role='status'>Memuat halaman masuk…</FieldDescription>
             ) : !enabled ? (
               <FieldDescription className='rounded-md border border-border bg-muted p-3' role='status'>
-                Hubungkan Supabase CMS di server untuk mengaktifkan panel.
+                Panel admin belum tersedia. Coba lagi nanti.
               </FieldDescription>
             ) : (
               <form onSubmit={onSubmit} aria-busy={busy} aria-label='Masuk panel admin'>

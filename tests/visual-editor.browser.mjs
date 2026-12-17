@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+assert(process.env.PINCHTAB_SESSION, 'Set a dedicated PINCHTAB_SESSION')
+const run = (...args) => execFileSync('pinchtab', args, { encoding: 'utf8', timeout: 25000 }).trim()
+run('set', 'viewport', '1440', '900')
+run('nav', 'http://127.0.0.1:5173/tests/fixtures/admin-workspace.html?section=pages&failMedia=1')
+run('wait', '.admin-page-cards')
+run('fill', 'input[type=search]', 'Program')
+run('click', '.admin-page-cards button')
+run('wait', '.admin-visual iframe')
+run('wait', '.admin-visual-media-error')
+run('click', '.admin-visual-media-error button')
+const snap = run('snap')
+assert(snap.includes('Direktori program'))
+const photo = snap.split('\n').find(line => line.includes('Tambah foto'))?.match(/^(e\d+):/)?.[1]
+assert(photo)
+run('click', photo)
+assert(run('text', '.admin-visual-panel').includes('Gambar terpilih'))
+run('click', 'text:← Kembali ke halaman')
+const heading = run('snap').split('\n').find(line => line.includes('heading "Direktori program"'))?.match(/^(e\d+):/)?.[1]
+assert(heading)
+run('click', heading)
+assert.equal(run('count', '.admin-visual-panel textarea'), '1')
+assert.equal(run('count', '.admin-visual-panel input[type=search]'), '0')
+run('fill', '.admin-visual-panel textarea', 'Direktori hasil suntingan')
+assert(run('snap').includes('Direktori hasil suntingan'))
+run('click', '.admin-visual-toolbar button[aria-label="Jelajah"]')
+assert.equal(run('count', '.admin-visual-panel'), '0')
+assert(!run('snap').includes('Tambah foto'))
+for (const width of [390, 1440]) {
+  run('set', 'viewport', String(width), '900')
+  const box = run('box', '.admin-visual')
+  assert(Number(box.match(/right:([\d.-]+)/)?.[1]) <= width + 1, box)
+}
+run('click', '.admin-visual-toolbar button[aria-label="Pengaturan lanjutan"]')
+assert(run('text', '.admin-page-categories').includes('Daftar program'))
+console.log('PASS: public canvas, empty photo selection, live unsaved text, browse mode and advanced editor.')

@@ -1,16 +1,20 @@
-import { useState } from 'react'
-import { editorialPhotos, photoSlots } from '@/content/editorial'
+import { VisualEditing } from '@/content/visual-editing'
+import { useContext, useState } from 'react'
+import { photoSlots } from '@/content/editorial'
 import type { EditorialImage, EditorialPhotoSlot } from '@/content/editorial'
 import { photoPlacement, useCms } from '@/content/cms-context'
 
-export default function EditorialPhoto({ slot, photo, priority = false }: { slot: EditorialPhotoSlot; photo?: EditorialImage; priority?: boolean }) {
+export default function EditorialPhoto({ slot, photo, priority = false, sizes = '(max-width: 767px) 100vw, 820px' }: {
+  slot: EditorialPhotoSlot; photo?: EditorialImage; priority?: boolean; sizes?: string
+}) {
+  const editing = useContext(VisualEditing)
   const { ratio } = photoSlots[slot]
   const { snapshot, images } = useCms()
-  const image = photo ?? photoPlacement(snapshot.photos[slot], images) ?? (slot === 'creator-portrait' ? undefined : editorialPhotos[slot])
+  const image = photo ?? photoPlacement(snapshot.photos[slot], images)
   const [failedSrc, setFailedSrc] = useState<string>()
   const shown = image && image.src !== failedSrc ? image : undefined
 
-  if (!shown) return null
+  if (!shown) return editing ? <button type='button' data-photo-slot={slot} className='visual-empty-photo'>Tambah foto</button> : null
 
   return (
     <figure className='db-photo-slot' data-photo-slot={slot}>
@@ -20,7 +24,7 @@ export default function EditorialPhoto({ slot, photo, priority = false }: { slot
             key={shown.src}
             src={shown.src}
             srcSet={shown.srcSet}
-            sizes={shown.srcSet ? '(max-width: 767px) 100vw, 820px' : undefined}
+            sizes={shown.srcSet ? sizes : undefined}
             alt={shown.alt}
             width={shown.width}
             height={shown.height}

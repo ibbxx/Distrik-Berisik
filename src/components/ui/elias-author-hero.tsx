@@ -46,7 +46,8 @@ export interface EliasBook {
   topics: string[]
   /** Which built-in pastel cover illustration to draw */
   art: 'sunrise' | 'lamp' | 'path' | 'days'
-  coverImage?: { src: string; focalPoint?: [number, number] }
+  editCover?: { kind: 'entry'; collection: 'programs'; id: string; field: 'bookCover' }
+  coverImage?: { src: string; srcSet?: string; focalPoint?: [number, number] }
   /** Cover paper, cover type and spine colours (any CSS colour) */
   colors: { cover: string; type: string; spine: string }
   /** Eyebrow of the first page, e.g. "Chapter one" */
@@ -1518,7 +1519,7 @@ const FeaturedBook = ({ embedded = false, id = 'books' }: { embedded?: boolean; 
   }
 
   return (
-    <figure id={id} className='ea-book' onFocus={() => setFocused(true)} onBlur={event => {
+    <figure data-edit-field={book.editCover ? JSON.stringify(book.editCover) : undefined} id={id} className='ea-book' onFocus={() => setFocused(true)} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
     }}>
       <m.button
@@ -1568,10 +1569,10 @@ const FeaturedBook = ({ embedded = false, id = 'books' }: { embedded?: boolean; 
                   <m.span className='ea-book-cover' style={{ rotateY: coverRotate }}>
                     <span className='ea-book-cover-front'>
                       {coverImage
-                        ? <img className='ea-book-art' src={coverImage.src} alt=''
+                        ? <img className='ea-book-art' src={coverImage.src} srcSet={coverImage.srcSet} sizes='180px' alt='' loading='lazy' decoding='async'
                           style={{ objectFit: 'cover', objectPosition: coverImage.focalPoint?.map(value => value + '%').join(' ') }}
                           onError={() => setFailedCover(coverImage.src)} />
-                        : <CoverArt className='ea-book-art' />}
+                        : null}
                       <span className='ea-book-title font-ea-display'>
                         {book.coverLines.map(line => (
                           <span key={line} className='block'>

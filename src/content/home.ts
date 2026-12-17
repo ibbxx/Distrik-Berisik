@@ -59,7 +59,7 @@ export const NETWORK_BOOKS = roles.map(({ name, coverLines, description }): Elia
   text: description
 }))
 
-export const homeIntro = 'Ruang pertemuan kreator, jurnalis, dan organisasi media untuk belajar, berkolaborasi, dan membangun ekosistem informasi yang lebih sehat di Indonesia.'
+export const homeIntro = 'Ruang pertemuan kreator, jurnalis, dan media untuk belajar, berkolaborasi, dan membangun ekosistem informasi yang lebih sehat.'
 
 export const homeHero = {
   kicker: 'Where Creators Meet Journalism · Indonesia',

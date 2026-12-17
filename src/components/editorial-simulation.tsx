@@ -1,3 +1,4 @@
+import { EditableCopy } from '@/components/editable-copy'
 import { simulationDecisions as decisions } from '@/content/cms-presentation'
 import { useCopy } from '@/content/cms-context'
 import { useEffect, useRef, useState } from 'react'
@@ -29,10 +30,10 @@ export default function EditorialSimulation() {
 
   return (
     <form className='db-card db-quiz' onSubmit={checkDecision} aria-label={copy("Simulasi editorial")}>
-      <h2>{copy("Video viral, lokasi dan tanggal belum jelas")}</h2>
-      <p>{copy("Sebuah video unggahan ulang diklaim memperlihatkan jembatan kota runtuh pagi ini. Unggahan tidak mencantumkan lokasi atau tanggal.")}</p>
+      <h2><EditableCopy group="Simulasi Editorial" initial={"Video viral, lokasi dan tanggal belum jelas"}>{copy("Video viral, lokasi dan tanggal belum jelas")}</EditableCopy></h2>
+      <p><EditableCopy group="Simulasi Editorial" initial={"Sebuah video unggahan ulang diklaim memperlihatkan jembatan kota runtuh pagi ini. Unggahan tidak mencantumkan lokasi atau tanggal."}>{copy("Sebuah video unggahan ulang diklaim memperlihatkan jembatan kota runtuh pagi ini. Unggahan tidak mencantumkan lokasi atau tanggal.")}</EditableCopy></p>
       <fieldset>
-        <legend ref={question} tabIndex={-1}>{copy("Apa tindakan pertama Anda sebelum publikasi?")}</legend>
+        <legend ref={question} tabIndex={-1}><EditableCopy group="Simulasi Editorial" initial={"Apa tindakan pertama Anda sebelum publikasi?"}>{copy("Apa tindakan pertama Anda sebelum publikasi?")}</EditableCopy></legend>
         {decisions.map(({ label }, index) => (
           <label className='db-quiz-option' key={copy(label)}>
             <input
@@ -41,7 +42,7 @@ export default function EditorialSimulation() {
               checked={selected === index}
               onChange={() => { setSelected(index); setReviewed(false) }}
             />
-            {copy(label)}
+            <EditableCopy group="Simulasi Editorial" initial={label}>{copy(label)}</EditableCopy>
           </label>
         ))}
       </fieldset>
@@ -50,11 +51,11 @@ export default function EditorialSimulation() {
       </div>
       {response && (
         <div className='db-quiz-result-block'>
-          <h3 ref={feedbackHeading} tabIndex={-1} aria-describedby='editorial-feedback'>{copy("Umpan balik")}</h3>
-          <p id='editorial-feedback'>{copy(response.feedback)}</p>
+          <h3 ref={feedbackHeading} tabIndex={-1} aria-describedby='editorial-feedback'><EditableCopy group="Simulasi Editorial" initial={"Umpan balik"}>{copy("Umpan balik")}</EditableCopy></h3>
+          <p id='editorial-feedback'><EditableCopy group="Simulasi Editorial" initial={response.feedback}>{copy(response.feedback)}</EditableCopy></p>
           <div className='db-actions'>
             <ActionButton href={copy("/tools/quality-check")} label={copy("Lanjut ke Quality Check")} />
-            <button type='button' className='db-text-link db-quiz-text-button' onClick={retry}>{copy("Coba lagi")}</button>
+            <button type='button' className='db-text-link db-quiz-text-button' onClick={retry}><EditableCopy group="Simulasi Editorial" initial={"Coba lagi"}>{copy("Coba lagi")}</EditableCopy></button>
           </div>
         </div>
       )}

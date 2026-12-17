@@ -3,7 +3,8 @@ export type { CmsEntry, CmsSnapshot, MediaPlacement, MediaAsset, CmsBlock } from
 import { creators, normalizePath, overview, pageMetadata, programs, sitePages } from './site.ts'
 import { proposedProjects, rubrics } from './blueprint.ts'
 import { photoSlots } from './editorial.ts'
-import { districtHomeDestination, districtFooter, districtNavigation } from './district.ts'
+import { defaultCopy } from './copy-defaults.ts'
+import { foundingSeats, executiveTeam, advisorySeats, districtHomeDestination, districtFooter, districtNavigation } from './district.ts'
 
 export const collections = {
   articles: 'Artikel Insights', rubrics: 'Rubrik', authors: 'Penulis', programs: 'Program',
@@ -13,16 +14,38 @@ export const collections = {
 
 export type Collection = keyof typeof collections
 export const collectionKeys = Object.keys(collections) as Collection[]
-export const photoVariantLimitKb = 400
+export const photoWidths = [480, 960, 1600] as const
+export const homePhotoSizes = '(max-width: 400px) calc(100vw - 40px), (max-width: 800px) min(90vw, 560px), min(37vw, 520px)'
+export const peopleMediaSlots = Object.fromEntries([
+  ...executiveTeam.map((item, index) => ['people-executive-' + index, { ratio: 'portrait', placeholder: item.title }]),
+  ...advisorySeats.map((item, index) => ['people-advisor-' + index, { ratio: 'portrait', placeholder: 'Penasihat ' + (index + 1) }]),
+  ...foundingSeats.map(seat => ['people-founding-' + seat.code, { ratio: 'portrait', placeholder: seat.code }]),
+] as [string, { ratio: string; placeholder: string }][])
 export const mediaSlots = {
+  ...peopleMediaSlots,
   'hero-portrait': { ratio: 'square', placeholder: 'Grafis hero beranda' },
   ...photoSlots,
   favicon: { ratio: 'square', placeholder: 'Ikon tab browser' },
   'admin-login-logo': { ratio: 'square', placeholder: 'Logo layar masuk admin' },
 }
 
+export const slotLabels: Record<string, string> = {
+  'hero-portrait': 'Grafis hero beranda', 'home-story': 'Dokumentasi beranda', 'about-archive': 'Arsip About',
+  'alliance-fieldwork': 'Kegiatan Alliance', 'programs-documentation': 'Dokumentasi program',
+  'research-fieldwork': 'Dokumentasi Beyond Attention', 'insights-editorial': 'Foto Newstrict', favicon: 'Favicon (ikon tab)', 'admin-login-logo': 'Logo layar masuk admin'
+}
+
 export function mediaUrl(assetId: string, width: 480 | 960 | 1600 = 960) {
   return '/media/' + assetId + '/' + width + '.webp'
+}
+
+export function photoSrcSet(placement: MediaPlacement) {
+  const candidates = new Map<number, string>()
+  for (const [index, size] of photoWidths.entries()) {
+    const width = placement.variantWidths?.[index] ?? size
+    if (!candidates.has(width)) candidates.set(width, mediaUrl(placement.assetId, size))
+  }
+  return [...candidates].sort(([a], [b]) => a - b).map(([width, url]) => url + ' ' + width + 'w').join(', ')
 }
 
 export const emptySeo = { title: '', description: '', image: null }
@@ -78,11 +101,7 @@ export const seedCms: CmsSnapshot = {
 }
 
 export function publicContact(contact: CmsSnapshot['contact']): CmsSnapshot['contact'] {
-  const defaults = seedCms.contact
-  const defaultSocials = defaults.social.filter(item => !contact.social.some(link =>
-    link.path.replace(/\/$/, '') === item.path.replace(/\/$/, '')
-  ))
-  return { ...contact, email: contact.email || defaults.email, social: [...contact.social, ...defaultSocials] }
+  return { ...contact, email: contact.email || seedCms.contact.email }
 }
 
 const oldNavigation = overview.map(item => ({ path: item.path, label: item.title }))
@@ -92,12 +111,12 @@ export function publicMenus(snapshot: CmsSnapshot) {
   function menu(configured: CmsSnapshot['navigation'], legacy: typeof oldNavigation, defaults: typeof districtNavigation) {
     const unchanged = configured.length === legacy.length && configured.every((link, index) =>
       link.path === legacy[index].path && link.label === legacy[index].label)
-    return (unchanged ? defaults : configured).map(link => {
-      const hash = link.path.startsWith('/#') ? link.path.slice(1) : link.path
-      if (hash.startsWith('#')) return { ...link, path: districtHomeDestination(hash) ?? '/' + hash }
-      const path = link.path.startsWith('/') ? normalizePath(link.path) : link.path
-      return { ...link, path }
-    }).filter(link => !retiredCmsDestination(snapshot, link.path.split(/[?#]/, 1)[0]))
+    return (unchanged ? defaults : configured).flatMap(link => {
+      if (!link.path.startsWith('/') && !link.path.startsWith('#')) return [link]
+      if (retiredCmsDestination(snapshot, link.path.split(/[?#]/, 1)[0])) return []
+      const path = resolveCmsHref(snapshot, link.path.startsWith('#') ? '/' + link.path : link.path)
+      return path ? [{ ...link, path }] : []
+    })
   }
 
   return {
@@ -127,7 +146,12 @@ export function releaseContent(draft: CmsSnapshot, published: CmsSnapshot): CmsS
   return { ...draft, collections }
 }
 
-const fixedRoutes = pageMetadata.filter(page => !routedCollections.some(key => page.path.startsWith(entryBases[key])))
+const fixedRoutes = pageMetadata.filter(page => normalizePath(page.path) === page.path &&
+  !routedCollections.some(key => page.path.startsWith(entryBases[key])))
+
+export function cmsEntryRoutes(snapshot: CmsSnapshot, collection: RoutedCollection) {
+  return visibleEntries(snapshot, collection).map(entry => ({ path: entryBases[collection] + entry.slug, entry }))
+}
 
 export function resolveCmsRoute(snapshot: CmsSnapshot, pathname: string) {
   const path = normalizePath(pathname)
@@ -147,29 +171,66 @@ export function resolveCmsRoute(snapshot: CmsSnapshot, pathname: string) {
 }
 
 export function retiredCmsDestination(snapshot: CmsSnapshot, path: string) {
+  path = normalizePath(path)
   if (resolveCmsRoute(snapshot, path)) return undefined
   if (path === '/programs/m-score') return '/programs'
   if (creators.some(profile => path === '/creator-network/' + profile.slug)) return '/creator-network'
+  for (const collection of routedCollections) {
+    const base = entryBases[collection]
+    if (snapshot.collections[collection].some(entry => base + entry.slug === path &&
+      (entry.archived || collection === 'programs' && entry.program?.inDevelopment) &&
+      (collection !== 'creators' || entry.creator?.consent))) {
+      return collection === 'publications' ? '/research' : base.slice(0, -1)
+    }
+  }
+}
+
+export function resolveCmsHref(snapshot: CmsSnapshot, href: string, from = '/') {
+  const origin = 'https://site.invalid'
+  let url: URL
+  try { url = new URL(href, new URL(from, origin)) } catch { return undefined }
+  if (url.origin !== origin) return undefined
+  const legacy = !href.startsWith('#') && url.pathname === '/' && districtHomeDestination(url.hash)
+  const destination = legacy ? new URL(legacy, origin) : url
+  const route = resolveCmsRoute(snapshot, destination.pathname)
+  if (route) return route.path + url.search + destination.hash
+  const parent = retiredCmsDestination(snapshot, destination.pathname)
+  if (parent) return parent + url.search
 }
 
 export function cmsPublicPaths(snapshot: CmsSnapshot) {
   return [
-    ...fixedRoutes.map(page => page.path).filter(path => normalizePath(path) === path),
-    ...routedCollections.flatMap(key => visibleEntries(snapshot, key).map(item => entryBases[key] + item.slug))
+    ...fixedRoutes.map(page => page.path),
+    ...routedCollections.flatMap(key => cmsEntryRoutes(snapshot, key).map(({ path }) => path))
   ]
 }
 
-export function cmsMedia(snapshot: CmsSnapshot) {
-  const images = [...Object.values(snapshot.photos), ...Object.values(snapshot.seo).map(value => value.image)]
+export function cmsMediaLocations(snapshot: CmsSnapshot, includeArchived = false) {
+  const images: { label: string; image: MediaPlacement }[] = []
+  function add(label: string, image?: MediaPlacement | null) {
+    if (image) images.push({ label, image })
+  }
+  for (const [slot, image] of Object.entries(snapshot.photos)) add(slotLabels[slot] ?? slot, image)
+  for (const [path, seo] of Object.entries(snapshot.seo)) add('Foto SEO halaman ' + path, seo.image)
   for (const key of collectionKeys) {
-    for (const entry of snapshot.collections[key].filter(item => !item.archived)) {
-      images.push(entry.image, entry.seo.image, entry.program?.bookCover ?? null)
-      for (const item of entry.blocks) if (item.type === 'photo') images.push(item.image)
+    for (const entry of snapshot.collections[key]) {
+      if (entry.archived && !includeArchived) continue
+      const name = entry.title || entry.slug
+      add('Foto utama ' + name, entry.image)
+      add('Foto SEO ' + name, entry.seo.image)
+      add('Sampul buku ' + name, entry.program?.bookCover)
+      entry.blocks.forEach((block, index) => {
+        if (block.type === 'photo') add('Blok isi ' + (index + 1) + ' di ' + name, block.image)
+      })
     }
   }
-  return images.filter((item): item is MediaPlacement => item !== null)
+  return images
+}
+
+export function cmsMedia(snapshot: CmsSnapshot, includeArchived = false) {
+  return cmsMediaLocations(snapshot, includeArchived).map(({ image }) => image)
 }
 
 export function cmsText(snapshot: CmsSnapshot, group: string, initial: string) {
-  return snapshot.copy[group]?.[initial] ?? initial
+  return snapshot.copy[group]?.[initial] ?? defaultCopy(initial)
 }

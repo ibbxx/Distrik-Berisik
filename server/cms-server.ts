@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
-import { cmsMedia, cmsPublicPaths, cmsText, entryBases, mediaUrl, resolveCmsRoute, retiredCmsDestination, routedCollections, seedCms, visibleEntries } from '../src/content/cms.ts'
+import { cmsMedia, cmsPublicPaths, cmsText, entryBases, homePhotoSizes, mediaUrl, photoSrcSet, resolveCmsRoute, retiredCmsDestination, routedCollections, seedCms, visibleEntries } from '../src/content/cms.ts'
 import type { CmsSnapshot } from '../src/content/cms.ts'
 import { BRAND, missingPage, normalizePath } from '../src/content/site.ts'
 import { createCmsApi, mediaPath, sendJson, supabaseCmsServices } from './cms-http.ts'
@@ -11,6 +11,7 @@ import { openCmsStore } from './cms-store.ts'
 import { createIntakeMiddleware } from './intake-http.ts'
 import type { openPostgresIntakeStore } from './intake-postgres.ts'
 import { intakeEndpoint } from '../src/lib/alliance-intake.ts'
+import { isSiteListKey, siteLists } from '../src/content/site-lists.ts'
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, letter => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -36,6 +37,19 @@ function publicSnapshot(source: CmsSnapshot) {
   return snapshot
 }
 
+function retiredRoutes(snapshot: CmsSnapshot) {
+  const redirects = new Map<string, string>()
+  for (const collection of routedCollections) {
+    for (const entry of snapshot.collections[collection]) {
+      if (!entry.archived && !entry.program?.inDevelopment) continue
+      const path = entryBases[collection] + entry.slug
+      const destination = retiredCmsDestination(snapshot, path)
+      if (destination) redirects.set(path, destination)
+    }
+  }
+  return redirects
+}
+
 function pageSnapshot(snapshot: CmsSnapshot, pathname: string): CmsSnapshot {
   const collections = { ...snapshot.collections }
   for (const key of routedCollections) {
@@ -43,7 +57,9 @@ function pageSnapshot(snapshot: CmsSnapshot, pathname: string): CmsSnapshot {
       ...item, description: item.description.slice(0, 1200), blocks: [], sources: [], related: [], corrections: [], disclosure: ''
     })
   }
-  return { ...snapshot, collections }
+  const lists = snapshot.lists && Object.fromEntries(Object.entries(snapshot.lists).filter(([key]) =>
+    isSiteListKey(key) && (siteLists[key].paths as readonly string[]).includes(pathname)))
+  return { ...snapshot, collections, lists }
 }
 
 export function createCmsRuntime(env: NodeJS.ProcessEnv, ca?: Buffer): { store?: CmsStore; services?: CmsServices } {
@@ -75,21 +91,28 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
   const template = options.template ?? (development ? '' : await readFile(resolve(directory, 'index.html'), 'utf8'))
   const api = store && services ? createCmsApi(store, services, uploadLimitMb, options.intakeReview) : null
   let lastVersion: { id: string; snapshot: CmsSnapshot } | undefined
-  let publicVersion: { id: string; snapshot: CmsSnapshot; images: Set<string> } | undefined
+  let publicVersion: typeof seedVersion | undefined
+  let versionCheck: Promise<NonNullable<typeof publicVersion>> | undefined
+  const seedVersion = { id: 'seed', snapshot: publicSnapshot(seedCms), images: new Set<string>(), redirects: retiredRoutes(seedCms) }
 
-  async function getVersion() {
-    if (!store) return { id: 'seed', snapshot: publicSnapshot(seedCms), images: new Set<string>() }
-    try {
-      lastVersion = await store.publicVersion(lastVersion)
-    } catch (error) {
-      if (!lastVersion && development) return { id: 'seed', snapshot: publicSnapshot(seedCms), images: new Set<string>() }
-      if (!lastVersion) throw error
+  function getVersion() {
+    if (!store) return Promise.resolve(seedVersion)
+    versionCheck ??= store.publicVersion(lastVersion).then(version => {
+      lastVersion = version
+      if (publicVersion?.id === version.id) return publicVersion
+      const snapshot = publicSnapshot(version.snapshot)
+      publicVersion = { id: version.id, snapshot, images: new Set(cmsMedia(snapshot).map(image => image.assetId)), redirects: retiredRoutes(version.snapshot) }
+      return publicVersion
+    }).finally(() => { versionCheck = undefined })
+    return versionCheck
+  }
+
+  async function getPageVersion() {
+    try { return await getVersion() } catch (error) {
+      if (publicVersion) return publicVersion
+      if (development) return seedVersion
+      throw error
     }
-    if (publicVersion?.id === lastVersion.id) return publicVersion
-
-    const snapshot = publicSnapshot(lastVersion.snapshot)
-    publicVersion = { id: lastVersion.id, snapshot, images: new Set(cmsMedia(snapshot).map(image => image.assetId)) }
-    return publicVersion
   }
 
   async function serve(req: IncomingMessage, res: ServerResponse) {
@@ -102,9 +125,13 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
     if (pathname === '/api/admin/status' && req.method === 'GET') return sendJson(res, 200, { available: Boolean(api), uploadLimitMb })
     if (pathname.startsWith('/api/admin/')) {
       if (api) return api(req, res, url, origin)
-      return sendJson(res, 503, { error: 'Sambungkan Supabase untuk mengaktifkan panel.' })
+      return sendJson(res, 503, { error: 'Panel admin belum tersedia. Coba lagi nanti.' })
     }
-    if (pathname === intakeEndpoint && api && options.intakeWriter) {
+    if (pathname === intakeEndpoint) {
+      if (!api || !options.intakeWriter) {
+        if (req.method === 'GET') return sendJson(res, 200, { mode: 'disabled' })
+        return sendJson(res, 503, { error: 'Penerimaan sementara tidak tersedia. Coba lagi nanti.' })
+      }
       return createIntakeMiddleware(options.intakeWriter, 'live', origin)(req, res, () => {
         sendJson(res, 404, { error: 'Rute tidak ditemukan.' })
       })
@@ -128,10 +155,25 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
 
     const photo = mediaPath.exec(pathname)
     if (pathname.startsWith('/media/')) {
+      const start = performance.now()
       if (photo && services && (await getVersion()).images.has(photo[1])) {
+        const checkedAt = performance.now()
+        const headers = { 'Cache-Control': 'public, no-cache', 'ETag': '"' + photo[1] + '-' + photo[2] + '"' }
+        const candidates = req.headers['if-none-match']?.split(',').map(tag => tag.trim().replace(/^W\//, '')) ?? []
+        // Asset variants are immutable and are validated against the current release before reuse.
+        if (candidates.includes(headers.ETag)) {
+          res.setHeader('Server-Timing', 'version;dur=' + (checkedAt - start).toFixed(1))
+          res.writeHead(304, headers)
+          return res.end()
+        }
         const blob = await services.download(photo[1], Number(photo[2]))
         if (blob) {
-          res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, no-cache' })
+          res.setHeader('Server-Timing', 'version;dur=' + (checkedAt - start).toFixed(1) + ', storage;dur=' + (performance.now() - checkedAt).toFixed(1))
+          if (candidates.includes('*')) {
+            res.writeHead(304, headers)
+            return res.end()
+          }
+          res.writeHead(200, { ...headers, 'Content-Type': 'image/webp' })
           return res.end(isHead ? undefined : Buffer.from(await blob.arrayBuffer()))
         }
       }
@@ -141,7 +183,7 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
     const admin = pathname === '/admin' || pathname.startsWith('/admin/')
     if (admin) {
       const source = development ? await development.template() : template
-      const version = await getVersion().catch(() => undefined)
+      const version = await getPageVersion().catch(() => undefined)
       const logo = version?.snapshot.photos['admin-login-logo']
       const branding = logo ? '<meta name="db-login-logo" content="' + mediaUrl(logo.assetId, 480) + '">' : ''
       const html = withFavicon(source, version?.snapshot.photos.favicon)
@@ -156,7 +198,7 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
       return res.end(isHead ? undefined : document)
     }
 
-    const { id, snapshot } = await getVersion()
+    const { id, snapshot, redirects } = await getPageVersion()
     if (pathname === '/sitemap.xml') {
       res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-cache' })
       const paths = cmsPublicPaths(snapshot)
@@ -166,7 +208,7 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
 
     const normalized = normalizePath(pathname)
     const route = resolveCmsRoute(snapshot, normalized)
-    const destination = retiredCmsDestination(snapshot, normalized) ?? (route && normalized !== pathname ? normalized : undefined)
+    const destination = route ? (normalized !== pathname ? normalized : undefined) : redirects.get(normalized) ?? retiredCmsDestination(snapshot, normalized)
     if (destination) {
       res.writeHead(route ? 301 : 302, { Location: destination + url.search, 'Cache-Control': 'no-cache' })
       return res.end()
@@ -176,7 +218,9 @@ export async function createCmsRequestHandler(options: CmsServerOptions) {
     const description = route?.seo.description || route?.description || missingPage.description
     const canonical = new URL(normalized, origin).href
     const socialImage = route?.seo.image
+    const hero = normalized === '/' ? snapshot.photos['hero-portrait'] : null
     const head = [
+      hero ? '<link rel="preload" as="image" fetchpriority="high" imagesrcset="' + escapeHtml(photoSrcSet(hero)) + '" imagesizes="' + homePhotoSizes + '">' : '',
       route ? '<link rel="canonical" href="' + escapeHtml(canonical) + '">' : '',
       route && options.indexing ? '' : '<meta name="robots" content="noindex,follow">',
       '<meta property="og:title" content="' + escapeHtml(title) + '">',

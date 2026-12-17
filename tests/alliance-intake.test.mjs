@@ -82,4 +82,42 @@ test('penerimaan dukungan live memeriksa origin, topik, dan persetujuan', async 
   assert.equal(await post(body), 201)
   assert.equal(submit.mock.calls.length, 1)
   assert.equal(submit.mock.calls[0].arguments[0].data.topic, 'Kemitraan')
+  const contact = { ...body, kind: 'contact', source: '/contact', fields: { ...body.fields, Topik: 'Pertanyaan program' } }
+  assert.equal(await post({ ...contact, fields: { ...contact.fields, Topik: 'Pendanaan misi' } }), 422)
+  assert.equal(await post({ ...body, fields: { ...body.fields, Topik: 'Pertanyaan program' } }), 422)
+  assert.equal(await post(contact), 201)
+  assert.equal(submit.mock.calls[1].arguments[0].data.source, '/contact')
+  for (const topic of ['Minat program', 'Newsletter']) {
+    assert.equal(await post({ ...contact, requestId: randomUUID(), fields: { ...contact.fields, Topik: topic } }), 201)
+    assert.equal(submit.mock.calls.at(-1).arguments[0].data.topic, topic)
+  }
+})
+
+test('brief LEGACY menyimpan jalur proyek, deskripsi, dan asal setelah kiriman valid', async () => {
+  const payload = {
+    kind: 'support', requestId: randomUUID(), source: '/', consentVersion: liveIntakeConsentVersion,
+    fields: { Nama: 'Studio QA', Email: 'qa@example.test', Topik: 'Brief proyek LEGACY', 'Jalur LEGACY': 'production', Catatan: 'Membuat kampanye literasi' }
+  }
+  const accepted = validateIntake(payload, liveIntakeConsentVersion)
+  assert.equal(accepted.data.legacyPath, 'production')
+  assert.equal(accepted.data.source, '/')
+  assert.equal(accepted.data.notes, 'Membuat kampanye literasi')
+  assert.equal(validateIntake({ ...payload, fields: { ...payload.fields, 'Jalur LEGACY': 'lainnya' } }, liveIntakeConsentVersion), null)
+  assert.equal(validateIntake({ ...payload, fields: { ...payload.fields, Catatan: 'a'.repeat(801) } }, liveIntakeConsentVersion), null)
+  assert.equal(validateIntake({ ...payload, source: 'https://example.test/private' }, liveIntakeConsentVersion).data.source, undefined)
+  assert.equal(validateIntake(payload), null)
+
+  const reference = randomUUID()
+  const submit = test.mock.fn(async () => ({ reference, status: 'pending', created: true }))
+  const handler = createIntakeMiddleware({ submit }, 'live', 'https://district.test')
+  const request = Object.assign(Readable.from([Buffer.from(JSON.stringify(payload))]), {
+    url: '/api/alliance-intake', method: 'POST', headers: { origin: 'https://district.test', 'content-type': 'application/json' }
+  })
+  let result
+  await handler(request, {
+    writeHead(status) { assert.equal(status, 201) },
+    end(body) { result = JSON.parse(body) }
+  }, assert.fail)
+  assert.deepEqual(result, { reference, status: 'pending' })
+  assert.deepEqual(submit.mock.calls[0].arguments[0], accepted)
 })

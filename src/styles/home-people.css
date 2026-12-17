@@ -1,8 +1,8 @@
-.db-reference-home #our-people .display { font-family: Georgia, "Times New Roman", serif; }
+.db-reference-home #our-people .display { font-family: var(--type-display); }
 .db-reference-home #our-people :is(.people-intro, .people-overview-tile p, .people-found-intro p) { margin-bottom: 1em; }
 .db-reference-home #our-people .people-tabbar { scroll-margin-top: 88px; }
 
-.db-reference-home #our-people { font: 15px/1.55 Arial, sans-serif; background: #e8dfd2; padding: 104px 0 110px; border-top: 1px solid #c1b7a9; }
+.db-reference-home #our-people { font: 15px/1.55 var(--type-body); background: #e8dfd2; padding-block: clamp(48px,6vw,80px); border-top: 1px solid #c1b7a9; }
 .db-reference-home #our-people button { font-family: inherit; }
 .db-reference-home #our-people :is(.index, .people-stat, .people-photo-label, .people-bottom, .advisory-status, .people-found-stats small, .member-open) { text-transform: uppercase; }
 .db-reference-home #our-people .people-found-intro .micro { color: #e8bd94; }
@@ -11,7 +11,7 @@
 .db-reference-home #our-people .people-portrait-img[hidden] { display: none; }
 .db-reference-home #our-people .people-kicker { color: var(--terra); }
 .db-reference-home #our-people .people-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
-.db-reference-home #our-people h2 { font-size: clamp(46px,6.5vw,94px); line-height: .96; margin: 18px 0 5px; max-width: 800px; }
+.db-reference-home #our-people h2 { font-size: clamp(38px,5vw,72px); line-height: .96; margin: 18px 0 5px; max-width: 800px; }
 .db-reference-home #our-people .people-intro { max-width: 425px; font-size: 14px; line-height: 1.8; color: #544c42; }
 .db-reference-home #our-people .people-graph { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 1px solid #443b32; margin: 34px 0 0; background: #f6f0e7; }
 .db-reference-home #our-people .people-graph-card { padding: 24px 20px 22px; min-height: 174px; border-right: 1px solid #443b32; display: flex; flex-direction: column; gap: 11px; position: relative; }
@@ -19,7 +19,7 @@
 .db-reference-home #our-people .people-graph-card.core { background: #24211e; color: #f7eee0; }
 .db-reference-home #our-people .people-graph-card .index { font-size: 10px; font-weight: 800; letter-spacing: .13em; color: #986846; }
 .db-reference-home #our-people .people-graph-card.core .index { color: #d7b18d; }
-.db-reference-home #our-people .people-graph-card h3 { font: normal clamp(25px,2.7vw,35px)/1.05 Georgia,serif; letter-spacing: -.045em; margin: 0; }
+.db-reference-home #our-people .people-graph-card h3 { font: normal clamp(25px,2.7vw,35px)/1.05 var(--type-display); letter-spacing: -.045em; margin: 0; }
 .db-reference-home #our-people .people-graph-card p { font-size: 11px; line-height: 1.6; opacity: .78; margin: 0; max-width: 330px; }
 .db-reference-home #our-people .people-graph-card .people-stat { font-size: 10px; font-weight: 900; letter-spacing: .08em; align-self: flex-start; margin-top: auto; border-top: 1px solid currentColor; padding-top: 9px; opacity: .88; }
 .db-reference-home #our-people .people-guardrail { font-size: 11px; color: #615a4f; margin: 13px 0 28px; max-width: 1000px; }
@@ -29,19 +29,19 @@
 .db-reference-home #our-people .people-tab:focus-visible, .db-reference-home #our-people .people-filter:focus-visible, .db-reference-home #our-people .people-card:focus-visible { outline: 3px solid #d9ad2d; outline-offset: 3px; }
 .db-reference-home #our-people .people-view[hidden] { display: none; }
 .db-reference-home #our-people .people-view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
-.db-reference-home #our-people .people-view-head h3 { font: normal clamp(32px,4.2vw,51px)/1.05 Georgia,serif; letter-spacing: -.055em; margin: 5px 0; }
+.db-reference-home #our-people .people-view-head h3 { font: normal clamp(32px,4.2vw,51px)/1.05 var(--type-display); letter-spacing: -.055em; margin: 5px 0; }
 .db-reference-home #our-people .people-view-head p { margin: 0; max-width: 510px; font-size: 13px; line-height: 1.7; color: #61574c; }
 .db-reference-home #our-people .people-featuregrid { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 12px; }
 .db-reference-home #our-people .people-card { border: 1px solid #a79b8b; background: #f7f2e9; text-align: left; display: flex; flex-direction: column; gap: 12px; min-height: 230px; padding: 18px; position: relative; transition: transform .18s,box-shadow .18s; }
 .db-reference-home #our-people .people-card:hover { transform: translateY(-3px); box-shadow: 4px 5px 0 #b2a493; }
 .db-reference-home #our-people .people-card.hero-person { grid-row: span 2; background: #2b2621; color: #f4e7d6; border-color: #2b2621; min-height: 440px; padding: 27px; }
-.db-reference-home #our-people .people-avatar { display: flex; align-items: center; justify-content: center; background: #e0d2bf; border: 1px solid #ccb8a2; height: 96px; width: 100%; font: italic 70px/1 Georgia,serif; letter-spacing: -.05em; color: #783918; overflow: hidden; }
+.db-reference-home #our-people .people-avatar { display: flex; align-items: center; justify-content: center; background: #e0d2bf; border: 1px solid #ccb8a2; height: 96px; width: 100%; font: italic 70px/1 var(--type-display); letter-spacing: -.05em; color: #783918; overflow: hidden; }
 .db-reference-home #our-people .people-card.hero-person .people-avatar { height: 245px; font-size: 150px; background: #a96847; color: #2b2621; border-color: #995737; }
 .db-reference-home #our-people .people-card, .db-reference-home #our-people .people-advisor, .db-reference-home #our-people .people-member { cursor: pointer; }
 .db-reference-home #our-people .people-card:focus-visible, .db-reference-home #our-people .people-advisor:focus-visible, .db-reference-home #our-people .people-member:focus-visible { outline: 3px solid #d9ad2d; outline-offset: 3px; }
 .db-reference-home #our-people .people-avatar.photo, .db-reference-home #our-people .portrait.photo, .db-reference-home #our-people .member-photo { background: linear-gradient(135deg,#ceb79e,#e8dece); border: 1px solid #ccb8a2; position: relative; overflow: hidden; }
 .db-reference-home #our-people .people-photo-label { position: absolute; left: 8px; bottom: 8px; background: #201d19; color: #fff9ed; padding: 4px 6px; font-size: 9px; font-weight: 800; letter-spacing: .07em; }
-.db-reference-home #our-people .member-photo { display: flex; align-items: center; justify-content: center; font: italic 22px Georgia,serif; color: #7f4c2d; }
+.db-reference-home #our-people .member-photo { display: flex; align-items: center; justify-content: center; font: italic 22px var(--type-display); color: #7f4c2d; }
 .db-reference-home #our-people .people-advisor .portrait { position: relative; }
 .db-reference-home #our-people .people-advisor .portrait.photo { height: 112px; font-size: 52px; }
 .db-reference-home #our-people .people-card .people-avatar.photo { height: 108px; font-size: 58px; }
@@ -50,7 +50,7 @@
 .db-reference-home #our-people .member-open { font-size: 10px; font-weight: 800; color: #87310b; margin-top: auto; }
 .db-reference-home #our-people .people-card .people-role { font-size: 10px; font-weight: 850; letter-spacing: .1em; color: #87310b; text-transform: uppercase; }
 .db-reference-home #our-people .people-card.hero-person .people-role { color: #efc9a4; }
-.db-reference-home #our-people .people-card .people-name { font-family: Georgia,serif; font-size: 26px; line-height: 1.08; letter-spacing: -.04em; }
+.db-reference-home #our-people .people-card .people-name { font-family: var(--type-display); font-size: 26px; line-height: 1.08; letter-spacing: -.04em; }
 .db-reference-home #our-people .people-card .people-desc { font-size: 11px; line-height: 1.5; color: #645b4f; }
 .db-reference-home #our-people .people-card.hero-person .people-desc { color: #d8c9b7; }
 .db-reference-home #our-people .people-card .people-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; font-size: 10px; font-weight: 800; letter-spacing: .025em; }
@@ -58,18 +58,18 @@
 .db-reference-home #our-people .people-note { border-top: 1px solid #b4a695; font-size: 11px; color: #695f52; padding-top: 15px; margin: 26px 0 0; }
 .db-reference-home #our-people .people-advisory { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; }
 .db-reference-home #our-people .people-advisor { border: 1px solid #b2a597; background: #f8f3eb; min-height: 235px; padding: 13px; display: flex; flex-direction: column; gap: 8px; }
-.db-reference-home #our-people .people-advisor .portrait { height: 93px; display: grid; place-items: center; background: #d6c6b5; color: #8e5735; font: italic 60px Georgia,serif; }
+.db-reference-home #our-people .people-advisor .portrait { height: 93px; display: grid; place-items: center; background: #d6c6b5; color: #8e5735; font: italic 60px var(--type-display); }
 .db-reference-home #our-people .people-advisor strong { font-size: 14px; line-height: 1.3; }
 .db-reference-home #our-people .people-advisor small { font-size: 10px; color: #706658; line-height: 1.5; }
 .db-reference-home #our-people .people-advisor .advisory-status { margin-top: auto; font-size: 9px; letter-spacing: .08em; color: #8e421f; font-weight: 800; }
 .db-reference-home #our-people .people-found-status { display: grid; grid-template-columns: 1.05fr .95fr; gap: 15px; margin-bottom: 25px; }
 .db-reference-home #our-people .people-found-intro { background: #2a2521; color: #f0e3d5; padding: 26px; min-height: 180px; }
-.db-reference-home #our-people .people-found-intro h3 { font: normal 32px Georgia,serif; letter-spacing: -.05em; margin: 12px 0; }
+.db-reference-home #our-people .people-found-intro h3 { font: normal 32px var(--type-display); letter-spacing: -.05em; margin: 12px 0; }
 .db-reference-home #our-people .people-found-intro p { font-size: 12px; line-height: 1.7; color: #cebfb0; }
 .db-reference-home #our-people .people-found-stats { display: grid; grid-template-columns: repeat(3,1fr); border: 1px solid #9f9182; }
 .db-reference-home #our-people .people-found-stats div { display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 10px 6px; border-right: 1px solid #9f9182; }
 .db-reference-home #our-people .people-found-stats div:last-child { border: 0; }
-.db-reference-home #our-people .people-found-stats b { font: normal 55px Georgia,serif; letter-spacing: -.04em; color: #87310b; }
+.db-reference-home #our-people .people-found-stats b { font: normal 55px var(--type-display); letter-spacing: -.04em; color: #87310b; }
 .db-reference-home #our-people .people-found-stats small { font-size: 10px; font-weight: 800; letter-spacing: .03em; }
 .db-reference-home #our-people .people-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 16px; }
 .db-reference-home #our-people .people-filter { padding: 9px 12px; font-size: 11px; font-weight: 800; border: 1px solid #7f7163; background: transparent; color: #39322c; }
@@ -83,13 +83,13 @@
 .db-reference-home #our-people .people-member.media { border-top: 4px solid #323732; }
 .db-reference-home #our-people .people-overview .people-overview-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
 .db-reference-home #our-people .people-overview-tile { border: 1px solid #a99d8f; background: #f7f2e9; padding: 23px; min-height: 222px; }
-.db-reference-home #our-people .people-overview-tile .num { font: italic 57px Georgia,serif; letter-spacing: -.05em; color: #9b4322; }
-.db-reference-home #our-people .people-overview-tile h3 { font: normal 27px Georgia,serif; letter-spacing: -.04em; margin: 8px 0 9px; }
+.db-reference-home #our-people .people-overview-tile .num { font: italic 57px var(--type-display); letter-spacing: -.05em; color: #9b4322; }
+.db-reference-home #our-people .people-overview-tile h3 { font: normal 27px var(--type-display); letter-spacing: -.04em; margin: 8px 0 9px; }
 .db-reference-home #our-people .people-overview-tile p { font-size: 12px; color: #675b51; }
 .db-reference-home #our-people .people-action { margin-top: 15px; border: 1px solid #87310b; background: transparent; padding: 9px 13px; color: #87310b; font-size: 11px; font-weight: 800; cursor: pointer; }
 .db-reference-home #our-people .people-action:hover { background: #87310b; color: white; }
 .db-reference-home #our-people .people-ethics { margin-top: 29px; background: #dad0c1; padding: 20px 25px; display: grid; grid-template-columns: 1fr 2.2fr; gap: 20px; align-items: center; }
-.db-reference-home #our-people .people-ethics h3 { font: normal 24px Georgia,serif; letter-spacing: -.04em; margin: 0; }
+.db-reference-home #our-people .people-ethics h3 { font: normal 24px var(--type-display); letter-spacing: -.04em; margin: 0; }
 .db-reference-home #our-people .people-ethics p { font-size: 11px; line-height: 1.7; margin: 0; color: #595045; }
 @media (max-width: 1060px) {
   .db-reference-home #our-people .people-advisory { grid-template-columns: repeat(3,1fr); }
@@ -113,7 +113,7 @@
 }
 
 @media (max-width: 560px) {
-  .db-reference-home #our-people h2 { font-size: 48px; }
+  .db-reference-home #our-people h2 { font-size: clamp(34px,9vw,46px); }
   .db-reference-home #our-people .people-featuregrid, .db-reference-home #our-people .people-advisory { grid-template-columns: 1fr 1fr; }
   .db-reference-home #our-people .people-card { min-height: 200px; }
   .db-reference-home #our-people .people-card.hero-person { grid-column: span 2; }
@@ -138,12 +138,27 @@
 .db-reference-home #our-people .people-member .member-photo { height: 110px; margin: -12px -12px 12px; align-self: stretch; border: 0; background: #dac4af; overflow: hidden; }
 .db-reference-home #our-people .people-member .member-photo img { object-position: center 30%; }
 
-.db-reference-home .reference-people-dialog { width: min(620px, calc(100% - 36px)); max-height: 88vh; overflow-y: auto; margin: auto; border: 0; padding: 34px; box-shadow: 16px 16px 0 #3b2015; background: var(--paper); color: var(--ink); font: 15px/1.55 Arial, sans-serif; }
+.db-reference-home .reference-people-dialog { width: min(620px, calc(100% - 36px)); max-height: 88vh; overflow-y: auto; margin: auto; border: 0; padding: 34px; box-shadow: 16px 16px 0 #3b2015; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--type-body); }
 .db-reference-home .reference-people-dialog::backdrop { background: #151411b8; }
 .db-reference-home .reference-people-dialog .people-kicker { color: var(--terra); }
 .db-reference-home .reference-people-dialog button { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border: 1px solid var(--ink); background: transparent; font-size: 20px; }
-.db-reference-home .reference-people-dialog h2 { margin: 13px 30px 13px 0; font: 400 clamp(29px, 4.5vw, 46px)/1.05 Georgia, serif; letter-spacing: -.055em; }
+.db-reference-home .reference-people-dialog h2 { margin: 13px 30px 13px 0; font: 400 clamp(29px, 4.5vw, 46px)/1.05 var(--type-display); letter-spacing: -.055em; }
+.db-reference-home .reference-people-dialog .people-portrait-img { width: min(45%, 192px); aspect-ratio: 4 / 5; object-fit: cover; margin-block-end: 1rem; }
 .db-reference-home .reference-people-dialog p { margin-bottom: 1em; }
 @media (max-width: 560px) {
   .db-reference-home .reference-people-dialog { padding: 24px; box-shadow: 7px 7px 0 #3b2015; }
 }
+
+.db-reference-home #our-people :is(.people-top,.people-view-head,.people-found-status) > * { min-width: 0; }
+.db-reference-home #our-people :is(.people-tab,.people-filter,.people-action,.people-card,.people-member) { min-height: 44px; }
+.db-reference-home #our-people .people-tabbar { gap: 4px; }
+.db-reference-home #our-people .people-member { min-width: 0; }
+.db-reference-home #our-people .people-card .people-name { overflow-wrap: break-word; }
+@media (max-width: 800px) { .db-reference-home #our-people .people-top,.db-reference-home #our-people .people-view-head { align-items: start; } }
+@media (max-width: 560px) { .db-reference-home #our-people .people-view-head h3 { font-size: 30px; } }
+
+.db-people-interior #our-people {
+  padding-block-start: 0;
+  border-image: linear-gradient(#c1b7a9 1px, #e8dfd2 1px) fill 0 / 0 / 0 100vmax;
+}
+.db-people-interior #our-people > .wrap { padding-inline: 0; }

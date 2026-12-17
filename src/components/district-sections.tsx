@@ -1,116 +1,57 @@
-import { useId, useState, type ReactNode } from 'react'
+import { EditableCopy } from '@/components/editable-copy'
+import { lazy, Suspense, useId, useState } from 'react'
 import { ArrowUpRight, ClipboardCheck, Compass } from 'lucide-react'
-import { resolveCmsRoute, visibleEntries } from '@/content/cms'
-import { findPath, getPathQuestion, getPathResult, qualityCriteria, sessions } from '@/content/blueprint'
+import { resolveCmsRoute } from '@/content/cms'
+import { findPath, getPathQuestion, getPathResult, sessions } from '@/content/blueprint'
 import { useCms, useCopy } from '@/content/cms-context'
-import { districtPages, ecosystemPillars, featuredPrograms, legacyIndependence, legacyServices } from '@/content/district'
-import AllianceIntake from './alliance-intake'
+import { districtPages } from '@/content/district'
+import { ListControls, ListText, useSiteList } from './editable-list'
 import { Button } from './ui/button'
-import { PeopleContent, VoicesContent } from './district-people'
+import { DistrictLink } from './district-link'
 
-export function DistrictLink({ href, children }: { href: string; children: ReactNode }) {
-  return <Button asChild variant='outline'><a href={href}>{children}<ArrowUpRight aria-hidden /></a></Button>
-}
-
-export function DistrictPageContent({ path }: { path: string }) {
-  switch (path) {
-    case '/ecosystem': return <EcosystemContent />
-    case '/legacy': return <LegacyContent />
-    case '/people': return <PeopleContent />
-    case '/100-voices': return <VoicesContent />
-    default: return null
-  }
-}
+const AllianceIntake = lazy(() => import('./alliance-intake'))
 
 export function EcosystemContent({ home = false }: { home?: boolean }) {
   const copy = useCopy('Ekosistem')
+  const pillars = useSiteList('pillars')
   return <>
-    {home && <p className='db-prose'>{copy(districtPages.ecosystem.description)}</p>}
+    {home && <p className='db-prose'><EditableCopy group="Ekosistem" initial={districtPages.ecosystem.description}>{copy(districtPages.ecosystem.description)}</EditableCopy></p>}
     <div className='db-grid db-copy-grid'>
-      {ecosystemPillars.map(pillar => (
-        <article key={pillar.title} className='db-copy-card'>
-          <h3><a className='db-text-link' href={pillar.path}>{copy(pillar.title)}</a></h3><p>{copy(pillar.description)}</p>
+      {pillars.map(pillar => (
+        <article key={pillar.id} className='db-copy-card'>
+          <h3>{pillar.href ? <a className='db-text-link' href={pillar.href}><ListText list='pillars' item={pillar} /></a> : <ListText list='pillars' item={pillar} />}</h3><p><ListText list='pillars' item={pillar} field='description' /></p>
         </article>
       ))}
     </div>
-    <div className='db-actions'><DistrictLink href={home ? '#alliance' : '/alliance'}>Explore the Alliance</DistrictLink></div>
-  </>
-}
-
-export function LegacyContent() {
-  const copy = useCopy('LEGACY')
-  return <>
-    <h2>{copy('Stories have value. Impact takes work.')}</h2>
-    <div className='db-grid db-copy-grid'>
-      {legacyServices.map(item => (
-        <article key={item.title} className='db-copy-card'>
-          <h3>{copy(item.title)}</h3><p>{copy(item.description)}</p>
-          </article>
-      ))}
-    </div>
-    <p className='db-prose mt-4'>{copy(legacyIndependence)}</p>
-    <div className='db-legacy-intake'><AllianceIntake kind='support' topic='Kolaborasi LEGACY' /></div>
+    <ListControls list='pillars' />
+    <div className='db-actions'><DistrictLink href={home ? '#alliance' : '/alliance'}><EditableCopy group="Ekosistem" initial="Explore the Alliance">{"Explore the Alliance"}</EditableCopy></DistrictLink></div>
   </>
 }
 
 export function SessionSections() {
   const copy = useCopy('Discovery Sessions')
-  const { snapshot: { contact } } = useCms()
   const typesId = useId()
   const requestId = useId()
   return (
     <div className='db-sessions-layout'>
       <section className='db-sessions-index' aria-labelledby={typesId}>
-        <h2 id={typesId}>{copy("Jenis sesi")}</h2>
+        <h2 id={typesId}><EditableCopy group="Discovery Sessions" initial={"Jenis sesi"}>{copy("Jenis sesi")}</EditableCopy></h2>
         <ul>{sessions.map(session => (
           <li key={session.audience}>
-            <p className='db-micro'>{copy(session.audience)}</p>
-            <h3>{copy(session.title)}</h3>
-            <p>{copy(session.description)}</p>
+            <p className='db-micro'><EditableCopy group="Discovery Sessions" initial={session.audience}>{copy(session.audience)}</EditableCopy></p>
+            <h3><EditableCopy group="Discovery Sessions" initial={session.title}>{copy(session.title)}</EditableCopy></h3>
+            <p><EditableCopy group="Discovery Sessions" initial={session.description}>{copy(session.description)}</EditableCopy></p>
           </li>
         ))}</ul>
       </section>
       <section className='db-sessions-request' aria-labelledby={requestId}>
-        <h2 id={requestId}>Hubungi tim</h2>
-        <AllianceIntake kind='session' officialUrl={contact.sessionRequestUrl} />
+        <h2 id={requestId}><EditableCopy group="Discovery Sessions" initial="Hubungi tim">{"Hubungi tim"}</EditableCopy></h2>
+        <Suspense fallback={null}><AllianceIntake kind='session' /></Suspense>
         <div className='db-sessions-guide'>
-          <p>Butuh bantuan memilih sesi?</p>
-          <a className='db-text-link' href={findPath.path}>{copy(findPath.title)}<ArrowUpRight size={16} aria-hidden /></a>
+          <p><EditableCopy group="Discovery Sessions" initial="Butuh bantuan memilih sesi?">{"Butuh bantuan memilih sesi?"}</EditableCopy></p>
+          <a className='db-text-link' href={findPath.path}><EditableCopy group="Discovery Sessions" initial={findPath.title}>{copy(findPath.title)}</EditableCopy><ArrowUpRight size={16} aria-hidden /></a>
         </div>
       </section>
-    </div>
-  )
-}
-
-export function FeaturedPrograms({ editorial = false }: { editorial?: boolean }) {
-  const { snapshot } = useCms()
-  const detailId = useId()
-  const [selected, setSelected] = useState('cjdp')
-  const published = visibleEntries(snapshot, 'programs')
-  const items = featuredPrograms.flatMap(program => {
-    const entry = published.find(item => item.slug === program.slug)
-    return entry ? [{ ...program, entry }] : []
-  })
-  const active = items.find(item => item.slug === selected) ?? items[0]
-
-  if (!active) return <p>Belum ada program pilihan yang diterbitkan.</p>
-
-  return (
-    <div className={editorial ? 'program-frame' : 'db-program-index'}>
-      <div className={editorial ? 'program-list' : 'db-program-options'} role='group' aria-label='Pilih program'>
-        {items.map(item => <button key={item.slug} type='button' aria-controls={detailId}
-          className={editorial ? 'program-option' + (item.slug === active.slug ? ' selected' : '') : undefined}
-          aria-pressed={item.slug === active.slug} onClick={() => setSelected(item.slug)}>
-          {item.label}{editorial && <ArrowUpRight size={18} aria-hidden />}
-        </button>)}
-      </div>
-      <article id={detailId} className={editorial ? 'program-detail' : 'db-card db-program-feature'} aria-live='polite'>
-        <h3>{active.entry.title}</h3><p>{active.entry.description}</p>
-        {editorial && <ul className='program-meta'>{active.details.map(detail => <li key={detail}><span>{detail}</span></li>)}</ul>}
-        {editorial
-          ? <a className='btn light' href={'/programs/' + active.entry.slug}>{active.action}<ArrowUpRight size={16} aria-hidden /></a>
-          : <div className='db-actions'><DistrictLink href={'/programs/' + active.entry.slug}>{active.action}</DistrictLink></div>}
-      </article>
     </div>
   )
 }
@@ -135,62 +76,72 @@ export function AudienceLinks() {
 export function HomeTools({ role, need, onRole, onNeed }: {
   role: PathRole | ''; need: string; onRole: (role: PathRole) => void; onNeed: (need: string) => void
 }) {
-  const copy = useCopy('Quality Check')
   const [checked, setChecked] = useState<string[]>([])
+  const criteria = useSiteList('quality')
+  const tools = useSiteList('tools')
+  const checkedCount = criteria.filter(item => checked.includes(item.id)).length
   const pathCopy = useCopy('Find Your Path')
   const { snapshot } = useCms()
   const needs = role ? getPathQuestion(3, role)?.options ?? [] : []
   const result = role && needs.includes(need) ? getPathResult([role, '', '', need]).recommendation : null
-  return <div className='db-tool-previews'>
+  return <><ListControls list='tools' /><div className='db-tool-previews'>
     <article className='db-tool-panel'>
       <header className='db-tool-heading'>
-        <h3><Compass aria-hidden size={22} />Find Your Path</h3>
-        <p>Pilih peran dan kebutuhanmu untuk menemukan langkah awal yang relevan.</p>
+        <h3><Compass aria-hidden size={22} /><EditableCopy group="Quality Check" initial="Find Your Path">{"Find Your Path"}</EditableCopy></h3>
+        <p><EditableCopy group="Quality Check" initial="Pilih peran dan kebutuhanmu untuk menemukan langkah awal yang relevan.">{"Pilih peran dan kebutuhanmu untuk menemukan langkah awal yang relevan."}</EditableCopy></p>
       </header>
       <fieldset className='db-tool-options'>
-        <legend>Peran</legend>
+        <legend><EditableCopy group="Quality Check" initial="Peran">{"Peran"}</EditableCopy></legend>
         <div className='db-tool-choices' role='group' aria-label='Pilih peran'>
           {pathRoles.map(item => <button key={item.role} type='button' aria-pressed={role === item.role}
             onClick={() => onRole(item.role)}>{item.role}</button>)}
         </div>
       </fieldset>
       {needs.length > 0 && <fieldset className='db-tool-options'>
-        <legend>Kebutuhan</legend>
+        <legend><EditableCopy group="Quality Check" initial="Kebutuhan">{"Kebutuhan"}</EditableCopy></legend>
         <div className='db-tool-choices' role='group' aria-label='Pilih kebutuhan'>
           {needs.map(item => <button key={item} type='button' aria-pressed={need === item}
-            onClick={() => onNeed(item)}>{pathCopy(item)}</button>)}
+            onClick={() => onNeed(item)}><EditableCopy group="Find Your Path" initial={item}>{pathCopy(item)}</EditableCopy></button>)}
         </div>
       </fieldset>}
       <div className='db-tool-result' aria-live='polite'>
-        {result ? <><p><strong>{pathCopy(result.title)}</strong></p><p>{pathCopy(result.description)}</p>
-          {resolveCmsRoute(snapshot, result.path) && <div className='db-actions'><DistrictLink href={result.path}>{pathCopy(result.label)}</DistrictLink></div>}</> :
+        {result ? <><p className='db-muted'><EditableCopy group='Find Your Path' initial='Saran awal' /> · {pathCopy(role)} · {pathCopy(need)}</p><p><strong><EditableCopy group="Find Your Path" initial={result.title}>{pathCopy(result.title)}</EditableCopy></strong></p><p><EditableCopy group="Find Your Path" initial={result.description}>{pathCopy(result.description)}</EditableCopy></p>
+          {resolveCmsRoute(snapshot, result.path) && <div className='db-actions'><DistrictLink href={result.path}><EditableCopy group="Find Your Path" initial={result.label}>{pathCopy(result.label)}</EditableCopy></DistrictLink></div>}</> :
           <p>{role ? 'Pilih kebutuhan untuk melihat rekomendasi.' : 'Pilihan peran menentukan opsi kebutuhan berikutnya.'}</p>}
       </div>
-      <footer className='db-tool-footer'><DistrictLink href='/tools/find-your-path'>Buka Find Your Path</DistrictLink></footer>
+      <footer className='db-tool-footer'><DistrictLink href='/tools/find-your-path'><EditableCopy group='Find Your Path' initial='Buat rencana lengkap di Find Your Path' /></DistrictLink></footer>
     </article>
     <article className='db-tool-panel'>
       <header className='db-tool-heading'>
-        <h3><ClipboardCheck aria-hidden size={22} />Quality Check</h3>
-        <p>Checklist sederhana sebelum karya melewati meja editorial.</p>
+        <h3><ClipboardCheck aria-hidden size={22} /><EditableCopy group="Quality Check" initial="Quality Check">{"Quality Check"}</EditableCopy></h3>
+        <p><EditableCopy group="Quality Check" initial="Checklist sederhana sebelum karya melewati meja editorial.">{"Checklist sederhana sebelum karya melewati meja editorial."}</EditableCopy></p>
       </header>
       <div className='db-tool-progress'>
-        <p role='status'>{checked.length} dari {qualityCriteria.length} pemeriksaan selesai.{checked.length === qualityCriteria.length && ' Karya masih memerlukan persetujuan editorial akhir.'}</p>
-        <progress aria-label='Progres pemeriksaan editorial' value={checked.length} max={qualityCriteria.length} />
+        <p role='status'>{checkedCount}<EditableCopy group="Quality Check" initial=" dari ">{" dari "}</EditableCopy>{criteria.length}<EditableCopy group="Quality Check" initial=" pemeriksaan selesai.">{" pemeriksaan selesai."}</EditableCopy>{criteria.length > 0 && checkedCount === criteria.length && ' Karya masih memerlukan persetujuan editorial akhir.'}</p>
+        {criteria.length > 0 && <progress aria-label='Progres pemeriksaan editorial' value={checkedCount} max={criteria.length} />}
       </div>
       <fieldset className='db-tool-checklist'>
-        <legend className='sr-only'>Pemeriksaan editorial</legend>
-        {qualityCriteria.map(check => <label key={check.title}>
-          <input type='checkbox' checked={checked.includes(check.title)} onChange={event => {
-            setChecked(event.currentTarget.checked ? [...checked, check.title] : checked.filter(item => item !== check.title))
-          }} /><span><strong>{copy(check.title)}</strong><span>{copy(check.description)}</span></span>
+        <legend className='sr-only'><EditableCopy group="Quality Check" initial="Pemeriksaan editorial">{"Pemeriksaan editorial"}</EditableCopy></legend>
+        {criteria.map(check => <label key={check.id}>
+          <input type='checkbox' checked={checked.includes(check.id)} onChange={event => {
+            setChecked(event.currentTarget.checked ? [...checked, check.id] : checked.filter(item => item !== check.id))
+          }} /><span><strong><ListText list='quality' item={check} /></strong><span><ListText list='quality' item={check} field='description' /></span></span>
         </label>)}
       </fieldset>
+      <ListControls list='quality' />
       <footer className='db-tool-footer'>
-        <Button variant='outline' type='button' onClick={() => setChecked([])}>Reset checklist</Button>
-        <DistrictLink href='/tools/quality-check'>Buka Quality Check</DistrictLink>
+        <Button variant='outline' type='button' onClick={() => setChecked([])}><EditableCopy group="Quality Check" initial="Reset checklist">{"Reset checklist"}</EditableCopy></Button>
+        <DistrictLink href='/tools/quality-check'><EditableCopy group="Quality Check" initial="Buka Quality Check">{"Buka Quality Check"}</EditableCopy></DistrictLink>
       </footer>
     </article>
-  </div>
+    {tools.map(tool => <article className='db-tool-panel' key={tool.id}>
+      <header className='db-tool-heading'>
+        <h3><ListText list='tools' item={tool} /></h3>
+        <p><ListText list='tools' item={tool} field='description' /></p>
+      </header>
+      {tool.href && <footer className='db-tool-footer'><DistrictLink href={tool.href}><ListText list='tools' item={tool} field='action' /></DistrictLink></footer>}
+    </article>)}
+  </div></>
 }
 
 export function ToolPreviews({ initialRole = '' }: { initialRole?: PathRole | '' }) {
